@@ -40,7 +40,7 @@ jobs:
         run: choco install innosetup --no-progress -y
 
       - name: Build unpacked app, installer and portable package
-        run: pnpm --filter @tongpin/desktop dist:win
+        run: pnpm dist:win
 
       - name: Generate SHA-256 checksums
         shell: pwsh
