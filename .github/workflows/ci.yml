@@ -69,7 +69,9 @@ jobs:
         run: pnpm --filter @tongpin/shared build
 
       - name: Rebuild better-sqlite3 for Node
-        run: pnpm --filter @tongpin/server rebuild better-sqlite3 --build-from-source
+        env:
+          npm_config_build_from_source: "true"
+        run: pnpm --filter @tongpin/server rebuild better-sqlite3
 
       - name: Run server tests
         run: pnpm --filter @tongpin/server test
