@@ -9,10 +9,13 @@ on:
 permissions:
   contents: read
 
+env:
+  GYP_MSVS_VERSION: "2022"
+
 jobs:
   build:
     name: Build (Windows x64)
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -41,7 +44,7 @@ jobs:
 
   test:
     name: Server tests (Windows x64)
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -64,3 +67,4 @@ jobs:
 
       - name: Run server tests
         run: pnpm --filter @tongpin/server test
+
