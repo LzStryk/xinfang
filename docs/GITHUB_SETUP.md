@@ -2,6 +2,8 @@
 
 本文面向仓库维护者。仓库已经包含 MIT LICENSE、README、贡献指南、安全策略和 GitHub Actions；下面的命令不会由助手自动执行 commit/push。
 
+> 当前状态：源码已推送到 <https://github.com/LzStryk/xinfang>，main 分支 CI 已通过，`v1.3.7` 草稿 Release 已生成（检查后手动发布）。
+
 ## 0. 先确认三件事
 
 1. **许可证**：当前使用 MIT。开源后再改许可证需要所有贡献者同意，建议先确认。
@@ -10,7 +12,7 @@
 
 ## 1. 检查已暂存的文件
 
-当前工作区已经完成 `git init -b main` 和 `git add .`，共暂存 73 个文件；**还没有 commit，也没有 push**。
+本仓库已完成 `git init -b main`、`git add .`、初始提交和推送。后续只需在改动后检查：
 
 ```powershell
 cd path\to\xinfang
@@ -19,13 +21,15 @@ git status
 
 检查 `git status` 中是否只包含源码、文档、配置和资源文件。`node_modules`、`release`、`out`、`*.zip`、`*.exe` 应被忽略。
 
-确认后：
+新改动的提交流程：
 
 ```powershell
-git commit -m "chore: initial open source import"
+git add .
+git commit -m "feat: ..."
+git push
 ```
 
-> 这一步请由你本人执行。提交前可再运行一次密钥扫描（见第 4 节）。
+> 提交前可再运行一次密钥扫描（见第 4 节）。
 
 ## 2. 创建 GitHub 仓库
 
