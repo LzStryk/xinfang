@@ -1,0 +1,68 @@
+# Dependencies
+node_modules/
+**/node_modules/
+.pnpm-store/
+
+# Build output
+**/dist/
+apps/desktop/out/
+apps/desktop/release/
+apps/server/data/
+release/
+portable-install*/
+*.asar
+*.blockmap
+
+# Runtime data, databases and logs
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.log
+logs/
+apps/**/data/
+
+# Local secrets and machine-specific config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Temporary files
+.tmp
+.tmp-*
+*.tmp
+*.temp
+*.swp
+*.swo
+
+# Test output
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+*.tsbuildinfo
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Installer / archive artifacts
+*.exe
+*.msi
+*.zip
+*.7z
+*.dmg
+*.AppImage
+*.snap
+*.deb
+*.rpm
+!apps/desktop/assets/**/*.exe

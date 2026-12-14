@@ -1,0 +1,49 @@
+{
+  "name": "xinfang",
+  "type": "module",
+  "version": "1.3.7",
+  "private": true,
+  "author": "LzStryk",
+  "description": "心房 - 面向异地情侣的局域网桌面通讯应用",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LzStryk/xinfang.git"
+  },
+  "homepage": "https://github.com/LzStryk/xinfang#readme",
+  "bugs": {
+    "url": "https://github.com/LzStryk/xinfang/issues"
+  },
+  "keywords": [
+    "electron",
+    "react",
+    "chat",
+    "lan",
+    "radmin",
+    "video-sync",
+    "couple",
+    "windows"
+  ],
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=9"
+  },
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "dev": "pnpm --filter @tongpin/desktop dev",
+    "build": "pnpm --filter @tongpin/shared build && pnpm --filter @tongpin/server build && pnpm --filter @tongpin/desktop build",
+    "pretest": "pnpm --filter @tongpin/server rebuild better-sqlite3",
+    "test": "pnpm --filter @tongpin/server test",
+    "lint": "eslint apps packages eslint.config.js",
+    "dist:win": "pnpm build && pnpm --filter @tongpin/desktop dist:win",
+    "pre-server:start": "pnpm --filter @tongpin/server rebuild better-sqlite3",
+    "server:start": "pnpm --filter @tongpin/server exec tsx src/cli.ts"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "eslint": "^10.13.0",
+    "typescript-eslint": "^8.20.0",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

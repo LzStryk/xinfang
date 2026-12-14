@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全问题
+    url: https://github.com/LzStryk/xinfang/security/advisories/new
+    about: 请通过 GitHub Security Advisory 私下报告，不要公开提交可利用细节。
+  - name: 讨论
+    url: https://github.com/LzStryk/xinfang/discussions
+    about: 使用问题、想法和展示可以发到 Discussions。

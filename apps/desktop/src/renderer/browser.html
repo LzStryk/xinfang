@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>心房浏览器</title>
+  <style>
+    :root { --brand: #e0745c; --ink: #4a342f; --muted: #9a8379; --line: #eadfd5; --surface: #f7f3ee; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; color: var(--ink); background: var(--surface); overflow: hidden; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    input, select { font: inherit; }
+    .tabs { height: 32px; display: flex; align-items: flex-end; background: #efe6db; padding: 0 4px; gap: 2px; overflow-x: auto; }
+    .tab { display: flex; align-items: center; gap: 5px; max-width: 180px; height: 28px; padding: 0 8px; border: 0; border-radius: 8px 8px 0 0; background: transparent; font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .tab.active { background: #fff; color: var(--ink); }
+    .tab img { width: 14px; height: 14px; }
+    .tab .title { overflow: hidden; text-overflow: ellipsis; }
+    .tab .close { border: 0; background: transparent; color: var(--muted); font-size: 12px; }
+    .newtab { flex: 0 0 auto; width: 28px; height: 28px; border: 0; background: transparent; font-size: 16px; color: var(--muted); }
+    .toolbar { height: 56px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid var(--line); background: #fff; }
+    .toolbar .icon { width: 34px; height: 34px; border: 0; border-radius: 9px; background: transparent; color: #6b574e; display: grid; place-items: center; }
+    .toolbar .icon:hover { background: #f2ece5; }
+    .toolbar .icon.active { color: var(--brand); }
+    .toolbar .icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .address { flex: 1; height: 34px; border: 1px solid var(--line); border-radius: 9px; padding: 0 12px; outline: none; color: var(--ink); font-size: 13px; background: #fbf8f4; }
+    .address:focus { border-color: var(--brand); }
+    .sync-capsule { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #fbf8f4; font-size: 11px; color: var(--muted); }
+    .sync-capsule.on { color: var(--brand); border-color: var(--brand); }
+    .body { display: flex; height: calc(100% - 88px); }
+    .page-area { flex: 1; position: relative; background: var(--surface); }
+    .page-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--muted); background: var(--surface); z-index: 1; }
+    .page-loading .spinner { width: 30px; height: 30px; border: 3px solid #eadfd5; border-top-color: var(--brand); border-radius: 50%; animation: page-spin .8s linear infinite; }
+    .page-loading p { margin: 0; font-size: 12px; }
+    @keyframes page-spin { to { transform: rotate(360deg); } }
+    .sidebar { width: 240px; flex: 0 0 240px; border-left: 1px solid var(--line); background: #fbf8f4; display: flex; flex-direction: column; overflow: hidden; }
+    .sidebar-tabs { display: flex; border-bottom: 1px solid var(--line); }
+    .sidebar-tabs button { flex: 1; border: 0; padding: 10px; background: transparent; font-size: 13px; color: var(--muted); }
+    .sidebar-tabs button.active { color: var(--brand); border-bottom: 2px solid var(--brand); }
+    .sidebar-content { flex: 1; overflow-y: auto; padding: 14px; }
+    .sidebar h3 { font-size: 14px; margin-bottom: 8px; }
+    .sync-state { font-size: 12px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
+    .member-card { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin-bottom: 8px; }
+    .member-card.leader { border-color: var(--brand); background: #fdf0ea; }
+    .avatar { width: 38px; height: 38px; border-radius: 50%; background: #f2e7dd; display: grid; place-items: center; font-size: 16px; overflow: hidden; flex: 0 0 auto; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .member-card .info { min-width: 0; flex: 1; }
+    .member-card .name { font-size: 13px; font-weight: 600; }
+    .member-card .role { font-size: 11px; color: var(--muted); }
+    .member-card .lead-btn { border: 1px solid var(--brand); border-radius: 8px; padding: 5px 8px; background: #fff; color: var(--brand); font-size: 11px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #b9aa9f; margin-left: 6px; }
+    .dot.online { background: #6db58a; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0; font-size: 12px; color: var(--muted); }
+    .setting-row input[type="checkbox"] { accent-color: var(--brand); }
+    .favorite { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; margin-bottom: 6px; cursor: pointer; }
+    .favorite img { width: 16px; height: 16px; }
+    .favorite .fav-title { flex: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .favorite .fav-actions { display: flex; gap: 4px; }
+    .favorite .fav-actions button { border: 0; background: transparent; font-size: 12px; color: var(--muted); }
+    .empty { text-align: center; color: var(--muted); font-size: 12px; padding: 20px 0; }
+    .video-capsule { position: fixed; right: 252px; bottom: 16px; display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: #4a342fe8; color: #fff; font-size: 11px; z-index: 5; }
+    .video-toggle { border: 0; background: transparent; color: #fff; font-size: 15px; cursor: pointer; line-height: 1; }
+    .video-toggle:hover { opacity: .8; }
+    .video-time { font-size: 10px; color: #e9dfd6; }
+    .video-status { font-size: 10px; color: #fff; }
+    .drawer-backdrop { position: fixed; inset: 0; background: #4a342f49; display: grid; place-items: center; z-index: 20; }
+    .drawer { width: min(100%, 420px); border-radius: 16px; padding: 18px; background: #fbf8f4; }
+    .drawer h3 { font-size: 16px; margin-bottom: 12px; }
+    .drawer .field { margin: 12px 0; }
+    .drawer .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .drawer .field input { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; }
+    .drawer .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .primary { border: 0; border-radius: 9px; padding: 8px 14px; background: var(--brand); color: #fff; font-size: 12px; }
+    .ghost { border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px; background: #fff; font-size: 12px; }
+    .toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); border-radius: 10px; padding: 9px 13px; background: #4a342fed; color: #fff; font-size: 11px; z-index: 30; }
+    .error-page { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--muted); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .toolbar .icon:active, .toolbar .icon:focus-visible { background: #e9ded3; outline: 2px solid color-mix(in srgb, var(--brand) 55%, transparent); outline-offset: -2px; }
+    .tab:focus-visible, .favorite:focus-visible, .sync-capsule:focus-visible { outline: 2px solid color-mix(in srgb, var(--brand) 55%, transparent); outline-offset: 1px; }
+    body.sidebar-collapsed .sidebar { display: none; }
+    body.html-fullscreen { background: #000; }
+    body.html-fullscreen .tabs,
+    body.html-fullscreen .toolbar,
+    body.html-fullscreen .sidebar,
+    body.html-fullscreen .video-capsule { display: none !important; }
+    body.html-fullscreen .body { height: 100vh; }
+    .member-card .lead-btn:disabled { cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div class="tabs" id="tabs"></div>
+  <div class="toolbar">
+    <button class="icon" id="back" title="后退" aria-label="后退"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="icon" id="forward" title="前进" aria-label="前进"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+    <button class="icon" id="refresh" title="刷新" aria-label="刷新"><svg viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5M18 9a7 7 0 0 0-12-2M6 15a7 7 0 0 0 12 2"/></svg></button>
+    <button class="icon" id="home" title="主页" aria-label="主页"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></button>
+    <input class="address" id="address" placeholder="输入网址，例如 www.bilibili.com" spellcheck="false" />
+    <button class="icon" id="star" title="收藏当前页" aria-label="收藏当前页"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+    <button class="icon" id="external" title="在外部浏览器打开" aria-label="在外部浏览器打开"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M10 5H5v14h14v-5"/></svg></button>
+    <button class="sync-capsule" id="syncCapsule" title="同步状态">同步关闭</button>
+    <button class="icon" id="sidebarToggle" title="折叠/展开侧栏" aria-label="折叠/展开侧栏"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg></button>
+    <button class="icon" id="settings" title="浏览器设置" aria-label="浏览器设置"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.22-.07.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.03-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
+  </div>
+  <div class="body">
+    <div class="page-area">
+      <div class="page-loading" id="pageLoading"><div class="spinner"></div><p id="pageLoadingText">正在加载页面…</p></div>
+    </div>
+    <aside class="sidebar">
+      <div class="sidebar-tabs">
+        <button id="syncTab" class="active">同步</button>
+        <button id="favTab">收藏夹</button>
+      </div>
+      <div class="sidebar-content" id="syncPanel">
+        <h3>谁在主导</h3>
+        <p class="sync-state" id="syncState">同步已关闭</p>
+        <div id="members"></div>
+        <div class="setting-row">同步全部标签页<input type="checkbox" id="syncAll" /></div>
+        <div class="setting-row">同步视频进度<input type="checkbox" id="videoSync" checked /></div>
+      </div>
+      <div class="sidebar-content" id="favPanel" style="display:none">
+        <h3>共享收藏夹</h3>
+        <input class="address" id="favSearch" placeholder="搜索收藏…" style="margin-bottom:10px" />
+        <div id="bookmarks"></div>
+      </div>
+    </aside>
+  </div>
+  <div class="video-capsule" id="videoCapsule" style="display:none">
+    <button class="video-toggle" id="videoToggle" title="播放/暂停" aria-label="播放/暂停">⏸</button>
+    <span class="video-time" id="videoTime">0:00 / 0:00</span>
+    <span class="video-status" id="videoStatus">同步中</span>
+  </div>
+  <div class="toast" id="toast" style="display:none"></div>
+  <div class="drawer-backdrop" id="drawer" style="display:none">
+    <div class="drawer">
+      <h3>浏览器设置</h3>
+      <div class="field"><label>默认页面网址</label><input id="defaultPage" placeholder="www.bilibili.com" /></div>
+      <div class="setting-row">新标签页打开默认页<input type="checkbox" id="newTabDefault" /></div>
+      <div class="setting-row">切换同步时回到默认页<input type="checkbox" id="resetOnSync" /></div>
+      <div class="actions"><button class="ghost" id="drawerCancel">取消</button><button class="primary" id="drawerSave">保存</button></div>
+    </div>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let ownMemberId = "";
+    let currentUrl = "";
+    let activeTabId = "";
+    let tabs = [];
+    let bookmarks = [];
+    let syncState = { enabled: false, leaderId: undefined, scope: "current" };
+    let settings = { defaultPage: "https://www.bilibili.com", newTabDefault: true, resetOnSync: false, syncScope: "current", videoSync: true };
+    let sidebar = "sync";
+    let pageLoading = true;
+    const loadingTabs = new Set();
+
+    function setPageLoading(tabId, loading) {
+      if (loading) loadingTabs.add(tabId); else loadingTabs.delete(tabId);
+      pageLoading = activeTabId ? loadingTabs.has(activeTabId) : false;
+      if (pageLoading) $("pageLoadingText").textContent = "正在加载页面…";
+      $("pageLoading").style.display = pageLoading ? "flex" : "none";
+    }
+
+    function showToast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(() => { t.style.display = "none"; }, 3500); }
+    function normalizeUrl(v) { v = (v || "").trim(); if (!v) return ""; if (!/^https?:\/\//i.test(v)) v = "https://" + v; return v; }
+
+    function renderTabs() {
+      const box = $("tabs");
+      box.innerHTML = "";
+      tabs.forEach((tab) => {
+        const el = document.createElement("button");
+        el.className = "tab" + (tab.tabId === activeTabId ? " active" : "");
+        el.innerHTML = `<img src="${tab.favicon || ''}" onerror="this.style.display='none'" /><span class="title"></span><span class="close">×</span>`;
+        el.querySelector(".title").textContent = tab.title || "新标签页";
+        el.onclick = () => { if (tab.tabId !== activeTabId) window.tongpin.browserSwitchTab(tab.tabId).then(refreshState); };
+        el.querySelector(".close").onclick = (e) => { e.stopPropagation(); window.tongpin.browserCloseTab(tab.tabId).then(refreshState); };
+        box.appendChild(el);
+      });
+      const nb = document.createElement("button");
+      nb.className = "newtab"; nb.title = "新建标签页"; nb.textContent = "+";
+      nb.onclick = () => window.tongpin.browserOpenTab(settings.newTabDefault ? settings.defaultPage : undefined).then(() => { refreshState(); $("address").focus(); });
+      box.appendChild(nb);
+    }
+
+    function renderSync() {
+      $("syncCapsule").textContent = !syncState.enabled ? "同步关闭" : (syncState.leaderId === ownMemberId ? "我主导" : "对方主导");
+      $("syncCapsule").className = "sync-capsule" + (syncState.enabled ? " on" : "");
+      $("syncState").textContent = !syncState.enabled ? "同步已关闭" : (syncState.leaderId === ownMemberId ? "你正在主导" : "你正在跟随对方");
+      $("syncAll").checked = syncState.scope === "all";
+    }
+
+    function renderMembers(members) {
+      const box = $("members");
+      box.innerHTML = "";
+      members.forEach((m) => {
+        const card = document.createElement("div");
+        card.className = "member-card" + (syncState.enabled && syncState.leaderId === m.id ? " leader" : "");
+        const avatar = document.createElement("div"); avatar.className = "avatar";
+        if (m.avatar) { const img = document.createElement("img"); img.src = m.avatar; avatar.appendChild(img); } else avatar.textContent = (m.nickname || "?").slice(0, 1);
+        const info = document.createElement("div"); info.className = "info";
+        const name = document.createElement("div"); name.className = "name"; name.textContent = m.isSelf ? m.nickname + "（我）" : m.nickname;
+        const role = document.createElement("div"); role.className = "role";
+        role.textContent = syncState.enabled ? (syncState.leaderId === m.id ? "主导中" : "跟随中") : (m.online ? "在线" : "离线");
+        info.appendChild(name); info.appendChild(role);
+        const dot = document.createElement("span"); dot.className = "dot" + (m.online ? " online" : "");
+        const btn = document.createElement("button"); btn.className = "lead-btn";
+        btn.textContent = m.isSelf ? "由我主导" : "让对方主导";
+        const leadDisabled = !m.isSelf && !m.online;
+        btn.disabled = leadDisabled;
+        btn.title = (!m.isSelf && !m.online) ? "对方离线，暂不可用" : (m.isSelf ? "由我主导" : "让对方主导");
+        btn.onclick = () => { if (leadDisabled) return; window.tongpin.browserSetLeader(m.id); };
+        card.appendChild(avatar); card.appendChild(info); card.appendChild(dot); card.appendChild(btn);
+        box.appendChild(card);
+      });
+    }
+
+    function renderBookmarks() {
+      const box = $("bookmarks");
+      const q = ($("favSearch").value || "").trim().toLowerCase();
+      const list = bookmarks.filter((b) => !q || b.title.toLowerCase().includes(q) || b.url.toLowerCase().includes(q));
+      box.innerHTML = "";
+      if (!list.length) { box.innerHTML = '<div class="empty">还没有收藏</div>'; return; }
+      list.forEach((b) => {
+        const el = document.createElement("div"); el.className = "favorite";
+        el.innerHTML = `<img src="${b.faviconUrl || ''}" onerror="this.style.display='none'" /><span class="fav-title"></span><span class="fav-actions"><button title="打开">↗</button><button title="重命名">✎</button><button title="删除">×</button></span>`;
+        el.querySelector(".fav-title").textContent = b.title;
+        el.onclick = () => window.tongpin.browserNavigate(b.url);
+        el.querySelector(".fav-actions").children[0].onclick = (e) => { e.stopPropagation(); window.tongpin.browserNavigate(b.url); };
+        el.querySelector(".fav-actions").children[1].onclick = (e) => { e.stopPropagation(); const t = prompt("重命名收藏", b.title); if (t) window.tongpin.send({ type: "bookmark.update", url: b.url, title: t }); };
+        el.querySelector(".fav-actions").children[2].onclick = (e) => { e.stopPropagation(); window.tongpin.send({ type: "bookmark.remove", url: b.url }); };
+        box.appendChild(el);
+      });
+    }
+
+    function isBookmarked(url) { return bookmarks.some((b) => b.url === url); }
+    function updateStar() { $("star").className = "icon" + (isBookmarked(currentUrl) ? " active" : ""); }
+
+    async function refreshState() {
+      try {
+        const s = await window.tongpin.browserGetState();
+        ownMemberId = s.ownMemberId;
+        currentUrl = s.currentUrl || "";
+        activeTabId = s.activeTabId;
+        tabs = (s.tabs || []).map((t) => ({ ...t, favicon: "" }));
+        bookmarks = s.bookmarks || [];
+        syncState = { enabled: s.sync.enabled, leaderId: s.sync.leaderId, scope: s.sync.scope || "current" };
+        settings = s.settings;
+        $("address").value = currentUrl;
+        $("defaultPage").value = settings.defaultPage;
+        $("newTabDefault").checked = settings.newTabDefault;
+        $("resetOnSync").checked = settings.resetOnSync;
+        $("videoSync").checked = settings.videoSync;
+        if (typeof s.loading === "boolean") setPageLoading(s.activeTabId, s.loading);
+        renderTabs(); renderSync(); renderMembers(s.members); renderBookmarks(); updateStar(); updateVideoCapsule("none");
+      } catch (e) {}
+    }
+
+    $("back").onclick = () => window.tongpin.browserBack();
+    $("forward").onclick = () => window.tongpin.browserForward();
+    $("refresh").onclick = () => window.tongpin.browserRefresh();
+    $("home").onclick = () => window.tongpin.browserHome();
+    $("external").onclick = () => { if (currentUrl) window.tongpin.browserOpenExternal(currentUrl); };
+    $("star").onclick = () => {
+      if (!currentUrl) return;
+      const b = bookmarks.find((x) => x.url === currentUrl);
+      if (b) window.tongpin.send({ type: "bookmark.remove", url: currentUrl });
+      else window.tongpin.send({ type: "bookmark.add", url: currentUrl, title: tabs.find((t) => t.tabId === activeTabId)?.title || currentUrl, faviconUrl: "" });
+    };
+    $("address").onkeydown = (e) => { if (e.key === "Enter") { const u = normalizeUrl(e.target.value); if (u) window.tongpin.browserNavigate(u); } };
+    $("syncCapsule").onclick = () => window.tongpin.browserSetSync(!syncState.enabled);
+    $("syncAll").onchange = (e) => window.tongpin.browserSetSettings({ syncScope: e.target.checked ? "all" : "current" });
+    $("videoSync").onchange = (e) => window.tongpin.browserSetSettings({ videoSync: e.target.checked });
+    $("settings").onclick = () => window.tongpin.openBrowserSettings();
+    let sidebarCollapsed = false;
+    $("sidebarToggle").onclick = () => {
+      sidebarCollapsed = !sidebarCollapsed;
+      document.body.classList.toggle("sidebar-collapsed", sidebarCollapsed);
+      window.tongpin.browserSetSidebar(sidebarCollapsed);
+    };
+    function fmtTime(s) { s = Math.max(0, Number(s) || 0); const m = Math.floor(s / 60), sec = Math.floor(s % 60); return m + ":" + (sec < 10 ? "0" : "") + sec; }
+    function updateVideoCapsule(status) {
+      const cap = $("videoCapsule");
+      if (!settings.videoSync) { cap.style.display = "none"; return; }
+      cap.style.display = "flex";
+      $("videoStatus").textContent = ({ detected: "同步中", paused: "已暂停", takeover: "对方接管中", mismatch: "页面不同", blocked: "自动播放被拦截", none: "未检测到视频" })[status] || "同步中";
+      $("videoToggle").textContent = status === "paused" ? "▶" : "⏸";
+    }
+    $("videoToggle").onclick = () => window.tongpin.browserVideoControl("toggle");
+    $("drawerCancel").onclick = () => { $("drawer").style.display = "none"; };
+    $("drawerSave").onclick = () => {
+      const v = normalizeUrl($("defaultPage").value);
+      if (!v) { showToast("请输入有效的默认页网址"); return; }
+      window.tongpin.browserSetSettings({ defaultPage: v, newTabDefault: $("newTabDefault").checked, resetOnSync: $("resetOnSync").checked });
+      $("drawer").style.display = "none";
+      showToast("设置已保存");
+    };
+    $("favSearch").oninput = renderBookmarks;
+    $("syncTab").onclick = () => { sidebar = "sync"; $("syncTab").className = "active"; $("favTab").className = ""; $("syncPanel").style.display = "block"; $("favPanel").style.display = "none"; };
+    $("favTab").onclick = () => { sidebar = "fav"; $("favTab").className = "active"; $("syncTab").className = ""; $("favPanel").style.display = "block"; $("syncPanel").style.display = "none"; };
+
+    window.tongpin.onEvent((e) => {
+      if (!e || typeof e !== "object") return;
+      if (e.type === "browser.didNavigate") {
+        currentUrl = e.url;
+        if (e.tabId === activeTabId || !e.tabId) $("address").value = e.url;
+        if (e.tabId) { const t = tabs.find((x) => x.tabId === e.tabId); if (t) { t.url = e.url; t.title = e.title || t.title; } }
+        renderTabs(); updateStar();
+      }
+      if (e.type === "browser.titleUpdated") { const t = tabs.find((x) => x.tabId === e.tabId); if (t) { t.title = e.title; renderTabs(); } }
+      if (e.type === "browser.faviconUpdated") { const t = tabs.find((x) => x.tabId === e.tabId); if (t) { t.favicon = e.favicon; renderTabs(); } }
+      if (e.type === "browser.tabActivated") { activeTabId = e.tabId; renderTabs(); const t = tabs.find((x) => x.tabId === e.tabId); if (t) { currentUrl = t.url; $("address").value = t.url; updateStar(); } setPageLoading(e.tabId, loadingTabs.has(e.tabId)); }
+      if (e.type === "browser.syncState") { syncState = { ...syncState, ...e.sync }; renderSync(); refreshState(); }
+      if (e.type === "browser.members") { refreshState(); }
+      if (e.type === "browser.loading") { setPageLoading(e.tabId, e.loading === true); }
+      if (e.type === "browser.loadFailed") { $("pageLoadingText").textContent = "页面加载失败，请检查网络后重试"; showToast(e.message ? `页面加载失败：${e.message}` : "页面加载失败"); }
+      if (e.type === "browser.htmlFullscreen") document.body.classList.toggle("html-fullscreen", e.fullscreen === true);
+      if (e.type === "bookmark.added" || e.type === "bookmark.updated" || e.type === "bookmark.removed" || e.type === "bookmark.reordered") { refreshState(); }
+      if (e.type === "toast") showToast(e.message);
+      if (e.type === "video.state") { updateVideoCapsule(e.paused ? "paused" : "detected"); $("videoTime").textContent = fmtTime(e.currentTime) + " / " + fmtTime(e.duration); }
+      if (e.type === "browser.videoTakeover") showToast("你是跟随方，手动操作将提示接管同步");
+    });
+
+    refreshState();
+  </script>
+</body>
+</html>

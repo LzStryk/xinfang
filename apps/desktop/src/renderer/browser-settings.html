@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>浏览器设置 - 心房</title>
+  <style>
+    :root { --brand: #e0745c; --ink: #4a342f; --muted: #9a8379; --line: #eadfd5; --surface: #f7f3ee; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; color: var(--ink); background: var(--surface); padding: 20px; }
+    h2 { font-size: 17px; margin-bottom: 14px; }
+    .field { margin: 14px 0; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .field input { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; font: inherit; }
+    .row { display: flex; align-items: center; justify-content: space-between; margin: 14px 0; font-size: 13px; }
+    .row input { accent-color: var(--brand); }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    button { font: inherit; cursor: pointer; border-radius: 9px; padding: 8px 14px; font-size: 13px; }
+    .primary { border: 0; background: var(--brand); color: #fff; }
+    .ghost { border: 1px solid var(--line); background: #fff; }
+  </style>
+</head>
+<body>
+  <h2>浏览器设置</h2>
+  <div class="field"><label>默认页面网址</label><input id="defaultPage" placeholder="www.bilibili.com" /></div>
+  <div class="row">新标签页打开默认页<input type="checkbox" id="newTabDefault" /></div>
+  <div class="row">切换同步时回到默认页<input type="checkbox" id="resetOnSync" /></div>
+  <div class="actions">
+    <button class="ghost" onclick="restore();">恢复默认</button>
+    <button class="ghost" onclick="window.close();">取消</button>
+    <button class="primary" onclick="save();">保存</button>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    function normalize(v) { v = (v || "").trim(); if (!v) return ""; if (!/^https?:\/\//i.test(v)) v = "https://" + v; return v; }
+    async function load() {
+      try {
+        const s = await window.tongpin.browserGetState();
+        $("defaultPage").value = s.settings.defaultPage;
+        $("newTabDefault").checked = s.settings.newTabDefault;
+        $("resetOnSync").checked = s.settings.resetOnSync;
+      } catch (e) {}
+    }
+    function restore() { $("defaultPage").value = "https://www.bilibili.com"; $("newTabDefault").checked = true; $("resetOnSync").checked = false; }
+    function save() {
+      const v = normalize($("defaultPage").value);
+      if (!v) return;
+      window.tongpin.browserSetSettings({ defaultPage: v, newTabDefault: $("newTabDefault").checked, resetOnSync: $("resetOnSync").checked }).then(() => window.close());
+    }
+    load();
+  </script>
+</body>
+</html>

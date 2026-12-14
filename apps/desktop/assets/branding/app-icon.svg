@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fdf4e8"/>
+      <stop offset="1" stop-color="#f6e1cd"/>
+    </linearGradient>
+    <linearGradient id="house" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4a387"/>
+      <stop offset="1" stop-color="#e0745c"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="118" fill="url(#bg)" stroke="#5a4038" stroke-width="16"/>
+  <g stroke="#5a4038" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M124 220 L256 108 L388 220" fill="url(#house)"/>
+    <path d="M150 216 h212 v150 a8 8 0 0 1 -8 8 h-196 a8 8 0 0 1 -8 -8 Z" fill="#fae9de"/>
+  </g>
+  <path d="M256 330 C 234 312, 212 316, 212 334 C 212 350, 234 360, 256 374 C 278 360, 300 350, 300 334 C 300 316, 278 312, 256 330 Z" fill="#e0745c" stroke="#5a4038" stroke-width="14" stroke-linejoin="round"/>
+</svg>

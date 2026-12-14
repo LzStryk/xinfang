@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>媒体预览 - 心房</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: #111214; color: #f4f1ee; font-family: "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; overflow: hidden; }
+      body { display: flex; flex-direction: column; }
+      .media-bar { flex: 0 0 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; background: #1b1c20; border-bottom: 1px solid #2c2e34; }
+      .media-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+      .media-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+      .media-actions button { border: 1px solid #3b3d45; border-radius: 8px; padding: 6px 12px; background: #25272d; color: #f4f1ee; font-size: 12px; cursor: pointer; }
+      .media-actions button:hover { background: #30323a; }
+      .media-stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 14px; }
+      .media-stage img, .media-stage video { max-width: 100%; max-height: 100%; object-fit: contain; background: #000; border-radius: 6px; }
+      .media-error { color: #b3a49a; font-size: 13px; line-height: 1.7; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div class="media-bar">
+      <div class="media-name" id="mediaName">媒体预览</div>
+      <div class="media-actions">
+        <button id="showFolder">在文件夹中显示</button>
+        <button id="close">关闭</button>
+      </div>
+    </div>
+    <div class="media-stage" id="mediaStage"></div>
+    <script type="module" src="./media.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm 10 uses this allowlist for native dependency lifecycle scripts.
+onlyBuiltDependencies:
+  - better-sqlite3
+  - electron
+  - esbuild
