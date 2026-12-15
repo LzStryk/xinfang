@@ -2,7 +2,7 @@
 
 本文面向仓库维护者。仓库已经包含 MIT LICENSE、README、贡献指南、安全策略和 GitHub Actions；下面的命令不会由助手自动执行 commit/push。
 
-> 当前状态：源码已推送到 <https://github.com/LzStryk/xinfang>，main 分支 CI 已通过，`v1.3.7` 草稿 Release 已生成（检查后手动发布）。
+> 当前状态：源码已推送到 <https://github.com/LzStryk/xinfang>，main 分支 CI 已通过，`v1.4.0` 已公开发布。
 
 ## 0. 先确认三件事
 
