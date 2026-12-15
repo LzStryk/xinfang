@@ -600,18 +600,27 @@ export class RoomServer {
   private handleSocket(socket: WebSocket): void {
     let identity: AuthenticatedSocket | undefined;
     let authenticated = false;
-    let isAlive = true;
-    const heartbeat = setInterval(() => {
-      if (!isAlive) {
+    let probeAt: number | undefined;
+    const probe = () => {
+      if (!identity || socket.readyState !== WebSocket.OPEN) return;
+      if (probeAt !== undefined) {
+        if (performance.now() - probeAt < 25000) return;
         socket.terminate();
         return;
       }
-      isAlive = false;
-      socket.ping();
-    }, 25000);
+      probeAt = performance.now();
+      socket.ping(String(probeAt));
+    };
+    const heartbeat = setInterval(probe, 5000);
     heartbeat.unref();
-    socket.on("pong", () => {
-      isAlive = true;
+    socket.on("pong", (payload: Buffer) => {
+      if (!identity || probeAt === undefined || payload.toString() !== String(probeAt)) return;
+      const latencyMs = Math.max(1, Math.round(performance.now() - probeAt));
+      probeAt = undefined;
+      // The host connects over loopback. Only the guest measures the path between devices.
+      if (!identity.member.is_host && this.sockets.get(identity.member.id) === socket) {
+        this.broadcast(identity.room.id, { type: "network.latency", latencyMs });
+      }
     });
     const authTimeout = setTimeout(() => {
       if (!authenticated) socket.close(4401, "authentication required");
@@ -691,6 +700,7 @@ export class RoomServer {
         ).all(room.id);
         this.send(socket, { type: "auth.ok", memberId: member.id, nickname: member.nickname, isHost: !!member.is_host, history, members, bookmarks, leaderId: room.leader_id ?? null, videoEpoch: room.video_epoch });
         this.broadcast(room.id, { type: "presence.update", memberId: member.id, online: true });
+        probe();
         return;
       }
       const result = clientEventSchema.safeParse(parsed);
@@ -889,9 +899,12 @@ export class RoomServer {
       return;
     }
     if (event.type === "video.state" || event.type === "video.control") {
-      if (room.leader_id && room.leader_id !== member.id) return;
-      const epochRow = this.db.prepare("SELECT video_epoch FROM rooms WHERE id = ?").get(room.id) as { video_epoch: number } | undefined;
-      this.broadcast(room.id, { ...event, memberId: member.id, videoEpoch: epochRow?.video_epoch ?? 0 }, member.id);
+      // The room captured at authentication predates subsequent leader changes.
+      const current = this.db.prepare("SELECT leader_id, video_epoch FROM rooms WHERE id = ?").get(room.id) as
+        Pick<RoomRow, "leader_id" | "video_epoch"> | undefined;
+      if (!current || current.leader_id !== member.id) return;
+      if (event.type === "video.state" && event.videoEpoch !== undefined && event.videoEpoch !== current.video_epoch) return;
+      this.broadcast(room.id, { ...event, memberId: member.id, videoEpoch: current.video_epoch }, member.id);
       return;
     }
     if (event.type === "danmaku.send") {

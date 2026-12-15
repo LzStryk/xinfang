@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>心房浏览器</title>
   <style>
-    :root { --brand: #e0745c; --ink: #4a342f; --muted: #9a8379; --line: #eadfd5; --surface: #f7f3ee; }
+    :root { --brand: #ad5734; --ink: #43372c; --muted: #846c55; --line: #e7dac6; --surface: #faf5eb; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; font-family: "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; color: var(--ink); background: var(--surface); overflow: hidden; }
     button { font: inherit; color: inherit; cursor: pointer; }
     input, select { font: inherit; }
-    .tabs { height: 32px; display: flex; align-items: flex-end; background: #efe6db; padding: 0 4px; gap: 2px; overflow-x: auto; }
+    .tabs { height: 32px; display: flex; align-items: flex-end; background: #eee2ce; padding: 0 4px; gap: 2px; overflow-x: auto; }
     .tab { display: flex; align-items: center; gap: 5px; max-width: 180px; height: 28px; padding: 0 8px; border: 0; border-radius: 8px 8px 0 0; background: transparent; font-size: 12px; color: var(--muted); white-space: nowrap; }
     .tab.active { background: #fff; color: var(--ink); }
     .tab img { width: 14px; height: 14px; }
@@ -22,17 +22,17 @@
     .toolbar .icon:hover { background: #f2ece5; }
     .toolbar .icon.active { color: var(--brand); }
     .toolbar .icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .address { flex: 1; height: 34px; border: 1px solid var(--line); border-radius: 9px; padding: 0 12px; outline: none; color: var(--ink); font-size: 13px; background: #fbf8f4; }
+    .address { flex: 1; height: 34px; border: 1px solid var(--line); border-radius: 9px; padding: 0 12px; outline: none; color: var(--ink); font-size: 13px; background: #fffaf1; }
     .address:focus { border-color: var(--brand); }
-    .sync-capsule { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #fbf8f4; font-size: 11px; color: var(--muted); }
+    .sync-capsule { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #fffaf1; font-size: 11px; color: var(--muted); }
     .sync-capsule.on { color: var(--brand); border-color: var(--brand); }
     .body { display: flex; height: calc(100% - 88px); }
     .page-area { flex: 1; position: relative; background: var(--surface); }
     .page-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--muted); background: var(--surface); z-index: 1; }
-    .page-loading .spinner { width: 30px; height: 30px; border: 3px solid #eadfd5; border-top-color: var(--brand); border-radius: 50%; animation: page-spin .8s linear infinite; }
+    .page-loading .spinner { width: 30px; height: 30px; border: 3px solid #e7dac6; border-top-color: var(--brand); border-radius: 50%; animation: page-spin .8s linear infinite; }
     .page-loading p { margin: 0; font-size: 12px; }
     @keyframes page-spin { to { transform: rotate(360deg); } }
-    .sidebar { width: 240px; flex: 0 0 240px; border-left: 1px solid var(--line); background: #fbf8f4; display: flex; flex-direction: column; overflow: hidden; }
+    .sidebar { width: 240px; flex: 0 0 240px; border-left: 1px solid var(--line); background: #fffaf1; display: flex; flex-direction: column; overflow: hidden; }
     .sidebar-tabs { display: flex; border-bottom: 1px solid var(--line); }
     .sidebar-tabs button { flex: 1; border: 0; padding: 10px; background: transparent; font-size: 13px; color: var(--muted); }
     .sidebar-tabs button.active { color: var(--brand); border-bottom: 2px solid var(--brand); }
@@ -41,7 +41,7 @@
     .sync-state { font-size: 12px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
     .member-card { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin-bottom: 8px; }
     .member-card.leader { border-color: var(--brand); background: #fdf0ea; }
-    .avatar { width: 38px; height: 38px; border-radius: 50%; background: #f2e7dd; display: grid; place-items: center; font-size: 16px; overflow: hidden; flex: 0 0 auto; }
+    .avatar { width: 38px; height: 38px; border-radius: 50%; background: #f3e6d3; display: grid; place-items: center; font-size: 16px; overflow: hidden; flex: 0 0 auto; }
     .avatar img { width: 100%; height: 100%; object-fit: cover; }
     .member-card .info { min-width: 0; flex: 1; }
     .member-card .name { font-size: 13px; font-weight: 600; }
@@ -57,13 +57,13 @@
     .favorite .fav-actions { display: flex; gap: 4px; }
     .favorite .fav-actions button { border: 0; background: transparent; font-size: 12px; color: var(--muted); }
     .empty { text-align: center; color: var(--muted); font-size: 12px; padding: 20px 0; }
-    .video-capsule { position: fixed; right: 252px; bottom: 16px; display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: #4a342fe8; color: #fff; font-size: 11px; z-index: 5; }
+    .video-capsule { position: fixed; right: 252px; bottom: 16px; display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: #43372ce8; color: #fff; font-size: 11px; z-index: 5; }
     .video-toggle { border: 0; background: transparent; color: #fff; font-size: 15px; cursor: pointer; line-height: 1; }
     .video-toggle:hover { opacity: .8; }
     .video-time { font-size: 10px; color: #e9dfd6; }
     .video-status { font-size: 10px; color: #fff; }
-    .drawer-backdrop { position: fixed; inset: 0; background: #4a342f49; display: grid; place-items: center; z-index: 20; }
-    .drawer { width: min(100%, 420px); border-radius: 16px; padding: 18px; background: #fbf8f4; }
+    .drawer-backdrop { position: fixed; inset: 0; background: #43372c49; display: grid; place-items: center; z-index: 20; }
+    .drawer { width: min(100%, 420px); border-radius: 16px; padding: 18px; background: #fffaf1; }
     .drawer h3 { font-size: 16px; margin-bottom: 12px; }
     .drawer .field { margin: 12px 0; }
     .drawer .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
@@ -71,7 +71,7 @@
     .drawer .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
     .primary { border: 0; border-radius: 9px; padding: 8px 14px; background: var(--brand); color: #fff; font-size: 12px; }
     .ghost { border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px; background: #fff; font-size: 12px; }
-    .toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); border-radius: 10px; padding: 9px 13px; background: #4a342fed; color: #fff; font-size: 11px; z-index: 30; }
+    .toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); border-radius: 10px; padding: 9px 13px; background: #43372ced; color: #fff; font-size: 11px; z-index: 30; }
     .error-page { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--muted); }
     button:disabled { opacity: .45; cursor: not-allowed; }
     .toolbar .icon:active, .toolbar .icon:focus-visible { background: #e9ded3; outline: 2px solid color-mix(in srgb, var(--brand) 55%, transparent); outline-offset: -2px; }
@@ -85,6 +85,7 @@
     body.html-fullscreen .body { height: 100vh; }
     .member-card .lead-btn:disabled { cursor: not-allowed; }
   </style>
+  <link rel="stylesheet" href="./controls.css">
 </head>
 <body>
   <div class="tabs" id="tabs"></div>

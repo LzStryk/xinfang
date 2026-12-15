@@ -1,0 +1,63 @@
+/* Shared controls in the main window, settings, viewer, announcements and browser. */
+:root { --ink-key:#553b2b; --key:#fffaf0; --rim:#dec5a6; --under:#cfae86; --action:#b34e2d; }
+.app-shell { --action:var(--accent); }
+.app-shell.dark { --ink-key:#f3e5d1; --key:#403946; --rim:#655469; --under:#201823; }
+button {
+  transition: translate .13s ease, filter .13s ease;
+  font-weight: 550;
+  touch-action: manipulation;
+}
+button:not(:disabled):hover { filter: brightness(1.035) saturate(1.12); translate: 0 -1px; }
+button:not(:disabled):active { translate: 0 2px; filter: brightness(.95); box-shadow: none; }
+button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+button:disabled { opacity: .52; cursor: not-allowed; filter: grayscale(.35); }
+:where(.app-shell, body) :is(.secondary-button,.file-action,.minimal-poke-button,.minimal-mood-button,.sticker-actions button,.invite-card button,.ghost,.media-actions button,.newtab,.video-toggle,.favorite .fav-actions button,.theme-grid button,.toolbar .icon,.toolbar .icon-button,.composer-icon-button,.window-control,.minimal-exit,.network-dialog .icon-button,.room-tools > button,.lan-entry,.mode-switch button,.sync-capsule,.member-card .lead-btn) {
+  border: 1px solid var(--rim);
+  background: linear-gradient(#ffffff15,#cd8b300b),var(--key);
+  color: var(--ink-key);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 #ffffff52,0 2px 0 var(--under),0 3px 5px #53320509;
+}
+body :is(.primary-button,.primary,.minimal-send-button,.send-button,.sync-capsule.on,.actions .primary,.member-card.leader .lead-btn,.announcement-action) {
+  color: #fffdf6;
+  background: linear-gradient(#ffffff12,transparent),var(--action);
+  border: 1px solid color-mix(in srgb,var(--action) 80%,#351b0f);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 #ffffff49,0 3px 0 color-mix(in srgb,var(--action) 65%,#3d2311),0 5px 9px #4f220f15;
+  font-weight: 650;
+}
+body :is(.danger-button,.danger-action,.file-action.danger,.sticker-context-menu button.danger) { border: 1px solid #dfab99; color: #a23b23; background:#fff0e9; border-radius: 12px; box-shadow: 0 2px #ebc4b4; }
+body :is(.text-inline-button,.retry-button,.text-button) { border:0; border-radius:8px; padding:5px 8px; text-decoration:underline; text-underline-offset:3px; color:var(--action); background:transparent; }
+body :is(.secondary-button,.ghost,.primary,.danger-button,.danger-action,.announcement-action) { padding:8px 13px; font-size:12px; }
+body :is(.icon-button,.toolbar .icon,.newtab,.window-control,.minimal-exit,.network-dialog .icon-button) { border-radius:50%; }
+body .close-control,body .network-dialog .icon-button,body #close { background:#f8d3bc; border-color:#e6ab8a; color:#8d3f2d; box-shadow:0 2px #d99874; }
+body .pin-button.active, body .toolbar .icon.active,body .theme-grid button.active,body .mode-switch .selected,body .room-tools button[aria-expanded=true] {
+  background:#ffd891; color:#5f391f; border-color:#bc803b; box-shadow:inset 0 2px 0 #fff1c6,0 2px 0 #b67a39;
+}
+body :is(.emoji-grid button,.mood-picker button,.sticker-item,.emoji-tabs button,.sticker-context-menu button,.sidebar-tabs button,.settings-nav button) {
+  border:1px solid transparent; border-radius:12px; color:var(--ink-key); background:transparent;
+}
+body :is(.emoji-grid button,.mood-picker button,.sticker-item,.emoji-tabs button,.sticker-context-menu button,.sidebar-tabs button,.settings-nav button):hover { background:#ffebc6; color:#583919; border-color:#f4d29c; }
+body :is(.emoji-tabs,.sidebar-tabs,.settings-nav,.mood-picker) button:is(.active,.selected) { color:#603819; background:#ffdfa5; border-color:#e3b465; box-shadow:0 2px #d9a862; font-weight:650; }
+body :is(.primary-button,.secondary-button,.icon-button,.room-tools button,.toolbar .icon,.composer-icon-button,.send-button,.mode-switch button,.lan-button,.file-action,.minimal-poke-button,.theme-grid button,.settings-nav button,.sidebar-tabs button,.emoji-tabs button):not(:disabled):active { box-shadow:inset 0 2px 3px #48250930; }
+body input[type=checkbox] { appearance:none; width:34px; height:20px; background:#d3c4b2; padding:3px; border:0; border-radius:20px; cursor:pointer; flex-shrink:0; }
+body input[type=checkbox]::before { content:""; display:block; width:14px; height:14px; background:white; border-radius:50%; box-shadow:0 1px 3px #44200044; transition: translate .15s; }
+body input[type=checkbox]:checked { background:var(--action); }
+body input[type=checkbox]:checked::before { translate:14px 0; }
+body input[type=checkbox]:disabled { opacity:.5; }
+body .tabs { gap:6px; padding:0 9px; background:#f3e5cf; align-items:center; }
+body .tab { height:25px; border-radius:9px; padding:0 10px; }
+body .tab.active { background:#fffaf2; box-shadow:0 2px #d6b994; }
+body .tab .close, body .newtab { border-radius:50%; background:#fff5e8; color:#6c4626; width:19px; height:19px; line-height:18px; }
+body .tab .close:hover { background:#ffc7aa; }
+body .tabs + .toolbar { background:#fffbf2; gap:7px; }
+body .toolbar .icon { width:31px; height:31px; }
+body .address { background:#f5eddc; border-radius:20px; border:1px solid #e8d8bb; box-shadow:inset 0 2px 3px #61390e0c; padding:0 16px; min-width:48px; }
+body .sidebar-tabs { padding:9px; gap:6px; }
+body .favorite .fav-actions button { padding:3px 6px; border-radius:8px; }
+body .video-toggle { width:28px; height:28px; border-radius:50%; }
+body .member-card { padding:12px; border-radius:16px; background:#fffdf9; }
+body .member-card.leader { background:#fff0d5; border-color:#d9a55e; }
+body .media-actions button { border-radius:20px; padding:6px 14px; }
+body :is(.sync-capsule,.lead-btn) { font-size:12px; min-height:30px; }
+@media(prefers-reduced-motion:reduce) { button,body input[type=checkbox]::before { transition:none; } }

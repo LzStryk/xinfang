@@ -1,5 +1,7 @@
+interface LanState { needsComponent?: boolean; active: boolean; stopping?: boolean; local?: string; remote?: string; host?: boolean; saved: boolean; savedHost?: boolean; code?: string; error?: string; peer?: { direct: boolean; latency: number | null; loss: string } }
 interface Window {
   tongpin: {
+    lan: (action: string, code?: string) => Promise<LanState>;
     getState: () => Promise<{
       session?: { roomCode: string; nickname: string; isHost: boolean; memberId: string };
       hostAddress?: string;

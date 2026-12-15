@@ -17,6 +17,7 @@ pnpm --filter @tongpin/desktop dist:win
 
 - `apps/desktop/release/XinFang-<version>-setup.exe`
 - `apps/desktop/release/XinFang-<version>-portable-install.zip`
+- `apps/desktop/release/XinFang-<version>-win-x64.zip`（独立文件夹版，由 Release workflow 生成）
 
 安装器优先使用 Inno Setup；找不到 `ISCC.exe` 时回退经典 NSIS。便携包由 `build-portable.mjs` 生成，不依赖系统 Temp。
 
@@ -26,11 +27,11 @@ pnpm --filter @tongpin/desktop dist:win
 2. 打标签并推送：
 
 ```powershell
-git tag v1.3.7
+git tag v1.4.0
 git push origin main --tags
 ```
 
-3. `.github/workflows/release.yml` 在 Windows runner 上构建，创建**草稿** Release 并上传 setup 与 portable zip。
+3. `.github/workflows/release.yml` 在 Windows runner 上构建，创建**草稿** Release 并上传 setup、portable zip 和独立文件夹 zip。
 4. 在 GitHub 上检查 Release 说明、附件和校验和，然后发布。
 
 安装包当前未签名。不要声称已签名；在 Release 说明中提醒用户核对来源。

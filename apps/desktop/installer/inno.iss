@@ -3,7 +3,7 @@
 ; “Error writing temporary file. Make sure your temp folder is valid.”
 
 #ifndef APP_VERSION
-  #define APP_VERSION "1.3.7"
+  #define APP_VERSION "1.4.0"
 #endif
 #ifndef SOURCE_DIR
   #define SOURCE_DIR "..\release\win-unpacked"

@@ -1,6 +1,9 @@
+import { Sketch, settingsArt } from "./sketch";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./style.css";
+import "./controls.css";
+import "./cottage.css";
 
 type Mood = "happy" | "calm" | "excited" | "annoyed" | "sad";
 const MOODS: Record<Mood, { emoji: string; label: string }> = {
@@ -11,13 +14,14 @@ const MOODS: Record<Mood, { emoji: string; label: string }> = {
   sad: { emoji: "🥺", label: "悲伤" },
 };
 const THEMES = [
-  ["雾蓝", "#7894ae", "#edf3f8", "#dce9f3"],
+  ["燕麦米", "#ad5734", "#faf5eb", "#f5dfc1"],
   ["樱粉", "#bf8296", "#fbf0f3", "#f5dce4"],
   ["云白", "#7b8794", "#f5f6f7", "#e8edf1"],
   ["曜黑", "#a18bd0", "#24232b", "#393641"],
   ["薄荷绿", "#65a391", "#edf7f2", "#d5eee5"],
   ["暮光紫", "#927cb7", "#f3eff9", "#e6dcf3"],
   ["蜜桃橙", "#c98d68", "#fff4eb", "#f9e1cf"],
+  ["雾蓝", "#7894ae", "#edf3f8", "#dce9f3"],
 ];
 
 function initials(name: string): string { return name.trim().slice(0, 1).toLocaleUpperCase() || "?"; }
@@ -149,7 +153,7 @@ function SettingsApp(): React.JSX.Element {
   const [closeBehavior, setCloseBehavior] = useState<"ask" | "hide" | "quit">("ask");
   const [fileMaxSizeMb, setFileMaxSizeMb] = useState(10240);
   const [fileRetentionDays, setFileRetentionDays] = useState(7);
-  const [about, setAbout] = useState({ version: "1.3.7", author: "LzStryk" });
+  const [about, setAbout] = useState({ version: "1.4.0", author: "LzStryk" });
   const [isReconnecting, setIsReconnecting] = useState(false);
   const [isDissolving, setIsDissolving] = useState(false);
   const [isLeavingRoom, setIsLeavingRoom] = useState(false);
@@ -233,12 +237,12 @@ function SettingsApp(): React.JSX.Element {
   const themeVars = { "--accent": themeData[1], "--surface": themeData[2], "--bubble-self": selfBubbleColor } as React.CSSProperties;
 
   return (
-    <main className="app-shell settings-root" style={themeVars}>
-      <nav className="settings-nav">{["房间", "外观与字体", "通知", "文件", "通用", ...(hiddenUnlocked ? ["隐藏功能"] : []), "关于"].map((p) =>
-        <button className={page === p ? "selected" : ""} key={p} onClick={() => setPage(p)}>{p}</button>)}</nav>
+    <main className={theme === 3 ? "app-shell settings-root dark" : "app-shell settings-root"} style={themeVars}>
+      <nav className="settings-nav"><div className="settings-logo"><div className="brand-mark"/>设置</div>{["房间", "外观与字体", "通知", "文件", "通用", ...(hiddenUnlocked ? ["隐藏功能"] : []), "关于"].map((p) =>
+        <button className={page === p ? "selected" : ""} key={p} onClick={() => setPage(p)}><Sketch name={settingsArt[p]!}/>{p}</button>)}</nav>
       <div className="settings-content">
         {page === "房间" && <div className="setting-group">
-          <h3>房间信息</h3><p>房间号：{session?.roomCode}</p><p>主机地址：{hostAddress || "本机"}</p><p>服务端口：{port}</p>
+          <div className="settings-cover"><small>我的房间</small><strong>{session?.roomCode || "尚未加入"}</strong></div><p>主机地址　{hostAddress || "本机"}</p><p>服务端口　{port}</p>
           {!session?.isHost && <p>连接状态：{connection === "online" ? "已连接" : connection === "connecting" || connection === "reconnecting" ? "连接中" : connection === "address-error" ? "地址错误" : "主机不在线"}</p>}
           <AvatarPicker name={session?.nickname ?? "我"} avatar={avatar} onChange={(v) => void changeAvatar(v)} />
           {!session?.isHost && <>
@@ -284,7 +288,7 @@ function SettingsApp(): React.JSX.Element {
           <label className="range-setting">音效音量 <span>{pokeSoundVolume}%</span><input type="range" min="0" max="100" value={pokeSoundVolume} onChange={(e) => { const v = Number(e.target.value); setPokeSoundVolume(v); void saveSetting("pokeSoundVolume", v); }} /></label>
         </div>}
         {page === "文件" && <div className="setting-group"><h3>文件传输</h3>
-          <p>文件通过主机服务端在 Radmin 局域网内传输，暂存于主机 userData/files，默认保留 7 天。</p>
+          <p>文件通过房间主机在双人网络或局域网内传输，暂存于主机 userData/files，默认保留 7 天。</p>
           <label className="range-setting">单文件大小上限 <span>{fileMaxSizeMb} MB</span><input type="range" min="1" max="10240" step="1" value={fileMaxSizeMb} onChange={(e) => { const v = Number(e.target.value); setFileMaxSizeMb(v); void saveSetting("fileMaxSizeMb", v); }} /></label>
           <label className="range-setting">保留天数 <span>{fileRetentionDays} 天</span><input type="range" min="1" max="90" step="1" value={fileRetentionDays} onChange={(e) => { const v = Number(e.target.value); setFileRetentionDays(v); void saveSetting("fileRetentionDays", v); }} /></label>
           {session?.isHost && <button className="secondary-button" onClick={() => void cleanupFiles()}>清理过期文件</button>}
@@ -303,7 +307,7 @@ function SettingsApp(): React.JSX.Element {
           <h3>隐藏功能</h3><p className="placeholder-note">新功能筹备中</p><p>此入口仅用于隐藏界面，不是安全边界。</p>
           <button className="secondary-button" onClick={() => void relockHidden()}>重新锁定隐藏功能</button>
         </div>}
-        {page === "关于" && <div className="about-card"><div className="brand-mark">心</div><h3>心房</h3><p>版本 V{about.version}　制作人 {about.author}</p><button className="secondary-button" onClick={() => void window.tongpin.openAnnouncement()}>更新公告</button><small>给彼此一个心房，让距离近一点。</small><small>Copyright © 2026 {about.author}</small></div>}
+        {page === "关于" && <div className="about-card"><div className="brand-mark" aria-hidden="true" /><h3>心房</h3><p>版本 V{about.version}　制作人 {about.author}</p><button className="secondary-button" onClick={() => void window.tongpin.openAnnouncement()}>更新公告</button><small>给彼此一个心房，让距离近一点。</small><small>Copyright © 2026 {about.author}</small></div>}
       </div>
       {accessDialog && <div className="modal-backdrop"><form className="confirm-dialog" onSubmit={(e) => { e.preventDefault(); void unlockHidden(); }}>
         <h2>输入访问码</h2><label className="entry-form">访问码<input autoFocus type="text" inputMode="numeric" value={accessCode} onChange={(e) => setAccessCode(e.target.value)} /></label>

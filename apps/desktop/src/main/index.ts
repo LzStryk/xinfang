@@ -1,3 +1,7 @@
+import { emojiArt } from "../expressions";
+import { needsComponent, prepareLan } from "./lan-component";
+import { CoupleLan, lanPair } from "./lan";
+import { VIDEO_SYNC_SCRIPT } from "./video-sync";
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Notification, protocol, safeStorage, screen, shell, Tray, WebContentsView } from "electron";
 import Store from "electron-store";
 import { execFile } from "node:child_process";
@@ -34,6 +38,7 @@ type StickerRecord = {
 type CloseBehavior = "ask" | "hide" | "quit";
 
 interface AppSettings {
+  savedLan?: string;
   session?: string;
   installId?: string;
   deviceMemberIds?: Record<string, string>;
@@ -87,7 +92,6 @@ let browserSyncEnabled = false;
 let browserLeaderId: string | undefined;
 let browserVideoEpoch = 0;
 let lastRoomVideoState: Record<string, unknown> | undefined;
-let browserSwitchSnapshot: Record<string, unknown> | undefined;
 let browserVideoCooldownUntil = 0;
 let browserVideoSwitchGeneration = 0;
 let browserVideoSwitchTimer: NodeJS.Timeout | undefined;
@@ -506,6 +510,8 @@ async function clearLocalRoomState(socketCloseCode = 4004, socketCloseReason = "
   const roomCode = parsedSession?.roomCode;
   if (reconnectTimer) clearTimeout(reconnectTimer);
   reconnectTimer = undefined;
+  lan.stop();
+  store.delete("savedLan");
   const activeSocket = socket;
   socket = undefined;
   if (activeSocket && activeSocket.readyState !== WebSocket.CLOSED) {
@@ -547,9 +553,10 @@ function publishBrowser(event: unknown): void {
 
 function publishVideoRole(): void {
   if (!browserView || browserView.webContents.isDestroyed()) return;
+  const enabled = browserSyncEnabled && store.get("browserVideoSync", true);
   const isLeader = browserSyncEnabled && !!browserLeaderId && browserLeaderId === parsedSession?.memberId;
-  browserView.webContents.send("tongpin:event", { type: "video.role", isLeader, leaderId: browserLeaderId, videoEpoch: browserVideoEpoch });
-  void browserView.webContents.executeJavaScript(`window.__xinfangSetVideoRole && window.__xinfangSetVideoRole(${isLeader ? "true" : "false"}, ${Number(browserVideoEpoch) || 0}); window.__xinfangSetVideoActive && window.__xinfangSetVideoActive(true)`).catch(() => {});
+  browserView.webContents.send("tongpin:event", { type: "video.role", enabled, isLeader, leaderId: browserLeaderId, videoEpoch: browserVideoEpoch });
+  void browserView.webContents.executeJavaScript(`window.__xinfangSetVideoRole && window.__xinfangSetVideoRole(${isLeader ? "true" : "false"}, ${Number(browserVideoEpoch) || 0}, ${enabled ? "true" : "false"}); window.__xinfangSetVideoActive && window.__xinfangSetVideoActive(true)`).catch(() => {});
 }
 
 function executeCloseAction(action: Exclude<CloseBehavior, "ask">): void {
@@ -574,6 +581,7 @@ function requestClose(): void {
 async function gracefulQuit(): Promise<void> {
   if (quitPromise) return quitPromise;
   isQuitting = true;
+  lan.stop();
   quitPromise = (async () => {
     if (reconnectTimer) clearTimeout(reconnectTimer);
     reconnectTimer = undefined;
@@ -737,6 +745,7 @@ function connectSocket(): void {
       historySnapshot = readCachedMessages(parsedSession?.roomCode ?? "");
       memberSnapshot = event.members ?? [];
       bookmarkSnapshot = event.bookmarks ?? [];
+      lastRoomVideoState = undefined;
       browserLeaderId = event.leaderId ?? undefined;
       browserVideoEpoch = Number(event.videoEpoch) || 0;
       publishVideoRole();
@@ -815,7 +824,7 @@ function connectSocket(): void {
     if (event.type === "video.state" || event.type === "video.control") {
       if (typeof event.videoEpoch === "number" && event.videoEpoch !== browserVideoEpoch) return;
       if (event.type === "video.state" && browserLeaderId && event.memberId === browserLeaderId) {
-        lastRoomVideoState = { ...event, leaderId: browserLeaderId };
+        lastRoomVideoState = { ...event, leaderId: browserLeaderId, receivedAt: Date.now() };
       }
       if (browserSyncEnabled && store.get("browserVideoSync", true) && Date.now() >= browserVideoCooldownUntil) {
         const withLeader = { ...event, leaderId: browserLeaderId };
@@ -841,6 +850,7 @@ function connectSocket(): void {
       browserWindow.close();
     }
     if (event.type === "browser.leader" && event.leaderId) {
+      lastRoomVideoState = undefined;
       browserLeaderId = event.leaderId;
       browserVideoEpoch = Number(event.videoEpoch) || browserVideoEpoch + 1;
       // 对方开启同步时本机自动进入跟随状态，避免只有一侧点了“同步”导致完全不同步。
@@ -1065,13 +1075,44 @@ function getInvite(): string | undefined {
 }
 
 function getRadminAddresses(): string[] {
-  const addresses = Object.values(networkInterfaces()).flatMap((interfaces) =>
-    (interfaces ?? [])
-      .filter((network) => network.family === "IPv4" && !network.internal && network.address.startsWith("26."))
-      .map((network) => network.address),
-  );
-  return [...new Set(addresses)];
+  return Object.entries(networkInterfaces()).filter(([name]) => /radmin/i.test(name))
+    .flatMap(([, interfaces]) => (interfaces ?? []).filter(n => n.family === "IPv4" && !n.internal).map(n => n.address));
 }
+
+const lan = new CoupleLan(appAsset("lan"));
+function savedLan(): { host: boolean; code: string } | undefined {
+  const value = store.get("savedLan");
+  if (!value) return;
+  try {
+    const saved = JSON.parse(safeStorage.decryptString(Buffer.from(value,"base64")));
+    lanPair(saved.code);
+    if (typeof saved.host === "boolean") return saved;
+  } catch { /* The saved invitation belongs to a different Windows account. */ }
+}
+
+ipcMain.handle("tongpin:lan", async (event, action: string, code?: string) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame)
+    throw new Error("请在心房主窗口操作");
+  const saved = savedLan();
+  if (action === "stop") lan.stop();
+  else if (action === "forget") {
+    lan.stop();
+    store.delete("savedLan");
+  } else if (action === "host" || action === "join" || action === "resume") {
+    if (action === "resume" && !saved) throw new Error("没有保存的网络");
+    const host = action === "resume" ? saved!.host : action === "host";
+    const invitation = action === "resume" ? saved!.code : host ? "" : String(code ?? "");
+    if (parsedSession && parsedSession.isHost !== host) throw new Error("请选择与当前房间相同的身份");
+    if (!safeStorage.isEncryptionAvailable()) throw new Error("当前系统无法加密保存邀请码");
+    if (!host) lanPair(invitation);
+    await prepareLan(appAsset("lan"));
+    const activeCode = lan.start(host, invitation);
+    store.set("savedLan", safeStorage.encryptString(JSON.stringify({ host, code: activeCode })).toString("base64"));
+  }
+  const state = await lan.status();
+  const remembered = savedLan();
+  return { ...state, needsComponent: needsComponent(appAsset("lan")), saved: !!remembered, savedHost: remembered?.host, code: remembered?.host ? remembered.code : undefined };
+});
 
 app.setAppUserModelId("com.lzstryk.tongpin");
 app.setName(APP_NAME);
@@ -1177,7 +1218,7 @@ ipcMain.handle("tongpin:getState", () => ({
     isHost: parsedSession.isHost,
     memberId: parsedSession.memberId,
   } : undefined,
-  hostAddress: parsedSession?.isHost ? getRadminAddresses()[0] : store.get("hostAddress"),
+  hostAddress: parsedSession?.isHost ? lan.local || getRadminAddresses()[0] : store.get("hostAddress"),
   radminAddresses: getRadminAddresses(),
   port: store.get("port", 8787),
   state: socket?.readyState === WebSocket.OPEN ? "online" : "offline",
@@ -1230,8 +1271,8 @@ ipcMain.handle("tongpin:createRoom", async (_event, input: { roomCode: string; p
     saveSession(session);
     rememberDeviceMember(session.roomCode, session.memberId);
     store.set({ nickname: input.nickname, port: input.port, hostAddress: "127.0.0.1", avatar: input.avatar ?? "" });
-    const addresses = getRadminAddresses();
-    const invite = `${addresses.length ? `主机地址 ${addresses.join(" / ")}` : "请检查 Radmin VPN 虚拟 IP"} | 端口 ${input.port} | 房间号 ${session.roomCode} | 密码 ${input.password}`;
+    const addresses = lan.local ? [lan.local] : getRadminAddresses();
+    const invite = `${addresses.length ? `主机地址 ${addresses.join(" / ")}` : "请先连接双人网络或填写局域网地址"} | 端口 ${input.port} | 房间号 ${session.roomCode} | 密码 ${input.password}`;
     saveInvite(invite);
     connectSocket();
     return { session, invite, hostAddress: addresses[0] ?? "" };
@@ -1276,9 +1317,6 @@ ipcMain.handle("tongpin:send", (ipcEvent, event: unknown) => {
     const isLeader = !!browserLeaderId && browserLeaderId === parsedSession?.memberId;
     if (!isActiveView || !isLeader || !browserSyncEnabled || !store.get("browserVideoSync", true) ||
       Date.now() < browserVideoCooldownUntil || Number(message?.videoEpoch) !== browserVideoEpoch) return;
-    if (message?.type === "video.state") {
-      lastRoomVideoState = { ...message, memberId: parsedSession?.memberId, sentAt: Date.now() };
-    }
   }
   if (message?.type === "message.send" && parsedSession?.roomCode) {
     saveCachedMessages(parsedSession.roomCode, [{
@@ -1443,10 +1481,10 @@ ipcMain.handle("tongpin:setSettings", async (_event, settings: Partial<AppSettin
   if (settings.closeBehavior !== undefined && !["ask", "hide", "quit"].includes(settings.closeBehavior)) {
     throw new Error("关闭行为无效。");
   }
-  if (settings.theme !== undefined && (!Number.isInteger(settings.theme) || settings.theme < 0 || settings.theme > 6)) {
+  if (settings.theme !== undefined && (!Number.isInteger(settings.theme) || settings.theme < 0 || settings.theme > 7)) {
     throw new Error("主题编号无效。");
   }
-  if (settings.hiddenFeaturesUnlocked !== undefined || settings.avatar !== undefined) {
+  if (settings.savedLan !== undefined || settings.hiddenFeaturesUnlocked !== undefined || settings.avatar !== undefined) {
     throw new Error("此设置不允许通过通用设置接口修改。");
   }
   if (settings.fileMaxSizeMb !== undefined && (!Number.isInteger(settings.fileMaxSizeMb) || settings.fileMaxSizeMb < 1 || settings.fileMaxSizeMb > 10240)) {
@@ -1891,28 +1929,22 @@ function scheduleVideoTabSync(tabId: string): void {
     if (generation !== browserVideoSwitchGeneration || browserActiveTabId !== tabId || !browserView) return;
     browserVideoCooldownUntil = 0;
     publishVideoRole();
-    const snapshot = browserSwitchSnapshot ?? lastRoomVideoState;
-    if (browserSyncEnabled && snapshot) {
-      browserView.webContents.send("tongpin:event", { type: "video.snapshot", state: snapshot });
-      void browserView.webContents.executeJavaScript(`window.__xinfangSetVideoSnapshot && window.__xinfangSetVideoSnapshot(${JSON.stringify(snapshot)})`).catch(() => {});
-    }
+    sendActiveVideoSnapshot();
   }, 900);
 }
 
 function sendActiveVideoSnapshot(): void {
-  const snapshot = browserSwitchSnapshot ?? lastRoomVideoState;
-  if (!browserSyncEnabled || !browserView || browserView.webContents.isDestroyed() || !snapshot) return;
+  const snapshot = lastRoomVideoState;
+  if (!browserSyncEnabled || !store.get("browserVideoSync", true) || !browserView || browserView.webContents.isDestroyed() ||
+    !snapshot || snapshot.memberId !== browserLeaderId || browserLeaderId === parsedSession?.memberId ||
+    snapshot.videoEpoch !== browserVideoEpoch || Date.now() - Number(snapshot.receivedAt) > 4000) return;
   browserView.webContents.send("tongpin:event", { type: "video.snapshot", state: snapshot });
-  void browserView.webContents.executeJavaScript(`window.__xinfangSetVideoSnapshot && window.__xinfangSetVideoSnapshot(${JSON.stringify(snapshot)})`).catch(() => {});
 }
 
 function activateTab(tabId: string): void {
   if (!browserWindow) return;
   const view = browserTabs.get(tabId);
   if (!view) return;
-  if (Date.now() >= browserVideoCooldownUntil) {
-    browserSwitchSnapshot = lastRoomVideoState;
-  }
   if (browserView && browserView !== view && !browserView.webContents.isDestroyed()) {
     browserView.webContents.send("tongpin:event", { type: "video.active", active: false });
     void browserView.webContents.executeJavaScript("window.__xinfangSetVideoActive && window.__xinfangSetVideoActive(false)").catch(() => {});
@@ -1935,397 +1967,6 @@ function activateTab(tabId: string): void {
   broadcastTabs();
 }
 
-const VIDEO_SYNC_SCRIPT = `(function () {
-  if (window.__xinfangVideoSync) return;
-  window.__xinfangVideoSync = true;
-  let currentVideo = null;
-  let applyingRemote = false;
-  let isLeader = false;
-  let videoEpoch = 0;
-  let isActive = null;
-  let allowLeaderApply = false;
-  let lastSnapshotAt = 0;
-  let snapshotPlayUntil = 0;
-  const makeSessionId = () => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const startVideoSession = () => {
-    videoSessionId = makeSessionId();
-    videoSessionStartedAt = Date.now();
-    revision = 0;
-  };
-  let videoSessionId = makeSessionId();
-  let videoSessionStartedAt = Date.now();
-  let lastAppliedSessionStartedAt = -1;
-  let revision = 0;
-  let lastAppliedRevision = -1;
-  let lastAppliedSessionId = '';
-  let lastSeekAt = 0;
-  let lastSeekTarget = -1;
-  let lastRemotePaused = null;
-  let lastRemoteTime = -1;
-  let pauseSeekDone = false;
-  let lastRateAt = 0;
-  let lastPickAt = 0;
-  let lastTimeSend = 0;
-  let lastPlayRetryAt = 0;
-  let pendingState = null;
-  let remotePausedIntent = null;
-  let applyTimer = 0;
-  let sendTimer = 0;
-  let forceSeek = false;
-
-  const pickVideo = () => {
-    let best = null, bestArea = 0;
-    const candidates = [];
-    const walk = (root) => {
-      const vids = root.querySelectorAll ? root.querySelectorAll('video') : [];
-      vids.forEach((v) => candidates.push(v));
-      if (root.querySelectorAll) {
-        root.querySelectorAll('*').forEach((el) => {
-          if (el.shadowRoot) walk(el.shadowRoot);
-        });
-      }
-    };
-    walk(document);
-    candidates.forEach((v) => {
-      const r = v.getBoundingClientRect();
-      if (r.width < 120 || r.height < 60) return;
-      if (!v.duration || v.duration < 5) return;
-      const area = r.width * r.height;
-      if (area > bestArea) { bestArea = area; best = v; }
-    });
-    return best;
-  };
-
-  const releaseSoon = (delay) => {
-    setTimeout(() => { applyingRemote = false; }, delay);
-  };
-
-  const sendStateNow = () => {
-    if (!isActive || !isLeader || !currentVideo || !currentVideo.isConnected || applyingRemote || sendTimer) return;
-    revision += 1;
-    try {
-      window.tongpin.send({ type: 'video.state', tabId: window.__xinfangTabId || '', videoSessionId, sessionStartedAt: videoSessionStartedAt, videoEpoch, revision, currentTime: currentVideo.currentTime || 0, duration: currentVideo.duration || 0, paused: currentVideo.paused, playbackRate: currentVideo.playbackRate || 1, sentAt: Date.now() });
-    } catch (e) {}
-  };
-
-  const scheduleSendState = (delay) => {
-    if (!isActive || !isLeader) return;
-    clearTimeout(sendTimer);
-    sendTimer = setTimeout(() => {
-      sendTimer = 0;
-      sendStateNow();
-    }, delay);
-  };
-
-  const setLeader = (value, epoch) => {
-    const next = value === true;
-    const nextEpoch = typeof epoch === 'number' ? epoch : videoEpoch;
-    if (next === isLeader && nextEpoch === videoEpoch) return;
-    videoEpoch = nextEpoch;
-    isLeader = next;
-    clearTimeout(applyTimer);
-    applyTimer = 0;
-    clearTimeout(sendTimer);
-    sendTimer = 0;
-    pendingState = null;
-    remotePausedIntent = null;
-    lastAppliedRevision = -1;
-    lastAppliedSessionId = '';
-    lastAppliedSessionStartedAt = -1;
-    lastSeekAt = 0;
-    lastSeekTarget = -1;
-    lastRateAt = 0;
-    lastTimeSend = 0;
-    lastRemotePaused = null;
-    lastRemoteTime = -1;
-    pauseSeekDone = false;
-    forceSeek = true;
-    startVideoSession();
-    if (isLeader) scheduleSendState(250);
-  };
-
-  const seekIfNeeded = (v, target, threshold, force, minInterval) => {
-    if ((!force && v.seeking) || v.readyState < 1) return false;
-    const diff = Math.abs(v.currentTime - target);
-    if (diff < 0.05) return true;
-    if (!force && diff <= threshold) return true;
-    const now = Date.now();
-    if (!force && now - lastSeekAt < (minInterval ?? 1200)) return false;
-    lastSeekAt = now;
-    lastSeekTarget = target;
-    applyingRemote = true;
-    try {
-      v.currentTime = Math.max(0, target);
-    } catch (e) {
-      applyingRemote = false;
-      return false;
-    }
-    const release = () => { applyingRemote = false; };
-    v.addEventListener('seeked', release, { once: true });
-    setTimeout(release, 1200);
-    return true;
-  };
-
-  const tryPlay = () => {
-    if ((isLeader && Date.now() > snapshotPlayUntil) || !currentVideo || !currentVideo.isConnected || remotePausedIntent !== false || !currentVideo.paused) return;
-    const now = Date.now();
-    if (now - lastPlayRetryAt < 1500) return;
-    lastPlayRetryAt = now;
-    applyingRemote = true;
-    try {
-      const p = currentVideo.play();
-      if (p && p.catch) p.catch(() => {});
-    } catch (e) {}
-    releaseSoon(700);
-  };
-
-  const applyNow = () => {
-    applyTimer = 0;
-    const s = pendingState;
-    if (!s || (isLeader && !allowLeaderApply)) return;
-    const v = currentVideo && currentVideo.isConnected ? currentVideo : (currentVideo = pickVideo());
-    if (!v) return;
-    pendingState = null;
-    const now = Date.now();
-    const wantPaused = s.paused === true;
-    const remoteTime = typeof s.currentTime === 'number' ? s.currentTime : 0;
-    const remoteJump = lastRemoteTime < 0 ? 0 : Math.abs(remoteTime - lastRemoteTime);
-    const force = forceSeek;
-    forceSeek = false;
-    remotePausedIntent = wantPaused;
-    if (wantPaused) {
-      const wasPlaying = !v.paused;
-      if (lastRemotePaused !== true || wasPlaying) pauseSeekDone = false;
-      if (wasPlaying) {
-        pauseSeekDone = false;
-        applyingRemote = true;
-        try { v.pause(); } catch (e) {}
-        releaseSoon(300);
-      }
-      const pauseDrift = Math.abs(v.currentTime - remoteTime);
-      if (force || remoteJump > 2 || (!pauseSeekDone && (wasPlaying || pauseDrift > 0.6))) {
-        if (seekIfNeeded(v, remoteTime, 0.5, force || wasPlaying || remoteJump > 2, 0)) {
-          pauseSeekDone = true;
-        }
-      }
-      if (wasPlaying) {
-        // 浏览器在暂停瞬间可能忽略 currentTime，450ms 后再兜底对齐一次。
-        setTimeout(() => {
-          if (!currentVideo || currentVideo.isConnected === false) return;
-          if (remotePausedIntent !== true || Math.abs(lastRemoteTime - remoteTime) > 0.2) return;
-          if (Math.abs(currentVideo.currentTime - remoteTime) <= 0.6) return;
-          applyingRemote = true;
-          try { currentVideo.currentTime = remoteTime; } catch (e) {}
-          releaseSoon(250);
-        }, 450);
-      }
-    } else if (v.paused) {
-      pauseSeekDone = false;
-      applyingRemote = true;
-      try {
-        const p = v.play();
-        if (p && p.catch) p.catch(() => {});
-      } catch (e) {}
-      releaseSoon(700);
-      const target = remoteTime + 0.15;
-      const targetChanged = lastSeekTarget < 0 || Math.abs(target - lastSeekTarget) > 0.7;
-      if (Math.abs(v.currentTime - remoteTime) > 2.5 && targetChanged) {
-        seekIfNeeded(v, target, 1.0, true, 0);
-      }
-    } else {
-      pauseSeekDone = false;
-      const target = remoteTime + 0.15;
-      const drift = Math.abs(v.currentTime - target);
-      const targetChanged = lastSeekTarget < 0 || Math.abs(target - lastSeekTarget) > 0.7;
-      const explicitJump = remoteJump > 1.5 && drift > 1.0;
-      if (explicitJump && targetChanged && now - lastSeekAt > 2000) {
-        seekIfNeeded(v, target, 1.0, false, 2000);
-      } else if (drift > 1.0 && targetChanged && now - lastSeekAt > 3000) {
-        // 定期核对进度，但最多 3 秒对齐一次，避免每秒来回拉进度条。
-        seekIfNeeded(v, target, 1.0, false, 3000);
-      }
-    }
-    const remoteRate = typeof s.playbackRate === 'number' ? s.playbackRate : 1;
-    if (!wantPaused && Math.abs((v.playbackRate || 1) - remoteRate) > 0.05 && now - lastRateAt > 1500) {
-      lastRateAt = now;
-      applyingRemote = true;
-      try { v.playbackRate = remoteRate; } catch (e) {}
-      releaseSoon(250);
-    }
-    lastRemotePaused = wantPaused;
-    lastRemoteTime = remoteTime;
-  };
-
-  const setActive = (value) => {
-    const next = value === true;
-    if (next === isActive) return;
-    isActive = next;
-    if (!next) {
-      clearTimeout(applyTimer);
-      applyTimer = 0;
-      clearTimeout(sendTimer);
-      sendTimer = 0;
-      pendingState = null;
-      remotePausedIntent = null;
-      if (currentVideo && currentVideo.isConnected && !currentVideo.paused) {
-        applyingRemote = true;
-        try { currentVideo.pause(); } catch (e) {}
-        releaseSoon(250);
-      }
-    }
-  };
-
-  const applySnapshot = (s) => {
-    if (!s) return;
-    if (typeof s.videoEpoch === 'number' && s.videoEpoch !== videoEpoch) return;
-    const now = Date.now();
-    if (now - lastSnapshotAt < 700) return;
-    const v = currentVideo && currentVideo.isConnected ? currentVideo : (currentVideo = pickVideo());
-    if (!v) return;
-    const duration = typeof s.duration === 'number' ? s.duration : 0;
-    if (duration > 0 && v.duration && Math.abs(v.duration - duration) > 2) {
-      // 不同视频的标签页不套用旧进度；主导方以当前标签页为准重新广播。
-      if (isLeader) scheduleSendState(200);
-      return;
-    }
-    lastSnapshotAt = now;
-    snapshotPlayUntil = now + 3000;
-    allowLeaderApply = true;
-    forceSeek = true;
-    pendingState = { ...s };
-    clearTimeout(applyTimer);
-    applyTimer = 0;
-    applyNow();
-    allowLeaderApply = false;
-    if (isLeader) {
-      // 新标签页接管主导方：换一个新会话，避免旧标签的迟到状态把进度拉回去。
-      startVideoSession();
-      scheduleSendState(200);
-    } else {
-      lastAppliedSessionId = typeof s.videoSessionId === 'string' ? s.videoSessionId : lastAppliedSessionId;
-      lastAppliedSessionStartedAt = typeof s.sessionStartedAt === 'number' ? s.sessionStartedAt : lastAppliedSessionStartedAt;
-      lastAppliedRevision = typeof s.revision === 'number' ? s.revision : lastAppliedRevision;
-    }
-  };
-
-  const scheduleApply = () => {
-    if (applyTimer || isLeader) return;
-    applyTimer = setTimeout(applyNow, 140);
-  };
-
-  const apply = (s) => {
-    if (!s) return;
-    if (typeof s.videoEpoch === 'number' && s.videoEpoch !== videoEpoch) return;
-    if (isLeader) return;
-    const incomingStartedAt = typeof s.sessionStartedAt === 'number' ? s.sessionStartedAt : 0;
-    if (incomingStartedAt && lastAppliedSessionStartedAt >= 0 && incomingStartedAt < lastAppliedSessionStartedAt) return;
-    if (typeof s.videoSessionId === 'string' && s.videoSessionId && s.videoSessionId !== lastAppliedSessionId) {
-      lastAppliedSessionId = s.videoSessionId;
-      lastAppliedSessionStartedAt = incomingStartedAt;
-      lastAppliedRevision = -1;
-      lastSeekAt = 0;
-      lastSeekTarget = -1;
-      lastRemotePaused = null;
-      lastRemoteTime = -1;
-      forceSeek = true;
-      pendingState = null;
-    }
-    if (typeof s.revision === 'number' && s.revision <= lastAppliedRevision) return;
-    lastAppliedRevision = typeof s.revision === 'number' ? s.revision : 0;
-    pendingState = s;
-    scheduleApply();
-  };
-
-  const attach = (v) => {
-    if (!v || currentVideo === v) return;
-    currentVideo = v;
-    v.addEventListener('play', () => { if (isLeader) scheduleSendState(120); });
-    v.addEventListener('pause', () => { if (isLeader) scheduleSendState(120); });
-    v.addEventListener('seeking', () => { if (isLeader) scheduleSendState(120); });
-    v.addEventListener('seeked', () => { if (isLeader) scheduleSendState(100); });
-    v.addEventListener('ratechange', () => { if (isLeader) scheduleSendState(120); });
-    v.addEventListener('loadedmetadata', () => { if (isLeader) scheduleSendState(150); });
-    v.addEventListener('durationchange', () => { if (isLeader) scheduleSendState(150); });
-    v.addEventListener('canplay', () => {
-      if (isLeader) scheduleSendState(150);
-      if (!isLeader && pendingState) scheduleApply();
-      if (remotePausedIntent === false && v.paused) tryPlay();
-    });
-    v.addEventListener('timeupdate', () => {
-      if (!isLeader) return;
-      const now = Date.now();
-      if (now - lastTimeSend < 1000) return;
-      lastTimeSend = now;
-      sendStateNow();
-    });
-    if (isLeader) scheduleSendState(200);
-  };
-
-  window.tongpin.onEvent((e) => {
-    if (!e) return;
-    if (e.type === 'video.active') {
-      setActive(e.active === true);
-      return;
-    }
-    if (e.type === 'video.snapshot' && e.state) {
-      applySnapshot(e.state);
-      return;
-    }
-    if (e.type === 'video.role') {
-      setLeader(e.isLeader === true, e.videoEpoch);
-      return;
-    }
-    if (e.type === 'video.state') {
-      if (!isLeader && e.memberId !== window.__xinfangOwnId) apply(e);
-      return;
-    }
-    if (e.type === 'video.control') {
-      if (!isActive) return;
-      if (e.memberId && e.memberId !== window.__xinfangOwnId) return;
-      const v = currentVideo && currentVideo.isConnected ? currentVideo : (currentVideo = pickVideo());
-      if (!v) return;
-      if (e.action === 'toggle') { if (v.paused) v.play().catch(() => {}); else v.pause(); }
-      else if (e.action === 'play') v.play().catch(() => {});
-      else if (e.action === 'pause') v.pause();
-      else if (e.action === 'seek' && typeof e.currentTime === 'number') v.currentTime = e.currentTime;
-    }
-  });
-
-  const mo = new MutationObserver(() => { const v = pickVideo(); if (v && v !== currentVideo) attach(v); });
-  mo.observe(document.documentElement, { childList: true, subtree: true });
-  setTimeout(() => { const v = pickVideo(); if (v) attach(v); }, 1200);
-  setInterval(() => {
-    if ((!currentVideo || !currentVideo.isConnected) && Date.now() - lastPickAt > 2500) {
-      lastPickAt = Date.now();
-      const v = pickVideo();
-      if (v) attach(v);
-    }
-    if (!currentVideo || !currentVideo.isConnected) return;
-    if (isLeader) {
-      if (currentVideo.paused || currentVideo.readyState < 3 || Date.now() - lastTimeSend > 2000) sendStateNow();
-    } else {
-      if (pendingState) scheduleApply();
-      if (remotePausedIntent === false && currentVideo.paused) tryPlay();
-      if (remotePausedIntent === true && !pauseSeekDone && Math.abs(currentVideo.currentTime - lastRemoteTime) > 0.6) {
-        if (seekIfNeeded(currentVideo, lastRemoteTime, 0.5, true, 0)) pauseSeekDone = true;
-      }
-    }
-  }, 1000);
-
-  window.tongpin.browserGetState().then((stateValue) => {
-    const sync = stateValue && stateValue.sync;
-    const leader = !!(sync && sync.enabled && sync.leaderId && sync.leaderId === stateValue.ownMemberId);
-    const active = !!(stateValue && stateValue.activeTabId && window.__xinfangTabId && stateValue.activeTabId === window.__xinfangTabId);
-    setActive(active);
-    setLeader(leader, sync && sync.videoEpoch);
-    const v = pickVideo();
-    if (v) attach(v);
-  }).catch(() => {});
-  window.__xinfangSetVideoRole = (leader, epoch) => setLeader(leader === true, epoch);
-  window.__xinfangSetVideoActive = (active) => setActive(active === true);
-  window.__xinfangSetVideoSnapshot = (state) => applySnapshot(state);
-})();`;
-
 const DANMAKU_SCRIPT = `
 (function () {
   if (window.__xinfangDanmaku) return;
@@ -2334,6 +1975,7 @@ const DANMAKU_SCRIPT = `
   var settings = { position: 'top', opacity: 0.92, color: '#ffffff', speed: 1 };
   var settingsLoaded = false;
   var host = null, shadow = null, stage = null, bar = null, input = null, dragHandle = null;
+  var emojiArt = ${JSON.stringify(emojiArt)};
   var stickerPanel = null, emojiPanel = null, settingsPanel = null, toast = null, toastTimer = 0;
   var BAR_POSITION_KEY = 'xinfang-danmaku-bar-v1';
   var SETTINGS_KEY = 'xinfang-danmaku-settings-v1';
@@ -2709,6 +2351,10 @@ const DANMAKU_SCRIPT = `
         '.bar .settings{font-size:14px;padding:0 9px;}',
         '.bar.drop{border-color:#e0745c;box-shadow:0 0 0 2px rgba(224,116,92,.35),0 8px 28px rgba(0,0,0,.4);}',
         '.toast{position:absolute;left:0;top:0;padding:7px 12px;border-radius:8px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;pointer-events:none;display:none;white-space:nowrap;}',
+        '.bar button,.panel button{border-radius:11px;box-shadow:0 2px 0 #110a054d,inset 0 0 0 1px #ffffff26;transition:background .15s,translate .15s;}',
+        '.bar button:not(.drag){color:#fff5df;background:#fff2cc24;}.bar .send,.bar .sync-toggle,.panel .segmented button.active{background:#ffcb82;color:#502e16;font-weight:700;}',
+        '.bar button:hover,.panel button:hover{background:#916440;color:#fff;outline:1px solid #ffdea6;}.bar button:active,.panel button:active{translate:0 2px;box-shadow:none;}.bar button:focus-visible,.panel button:focus-visible{outline:2px solid #ffcf78;}',
+        '.emoji-panel button svg,.item span svg{width:30px;height:30px;vertical-align:middle;}.bar .emoji svg{width:22px;height:22px;vertical-align:middle;}',
         '@media (max-width:360px){.bar{gap:4px;padding:4px;}.bar .drag{width:22px;}.bar button{padding:0 7px;}}'
       ].join('');
       var root = document.createElement('div');
@@ -2718,7 +2364,7 @@ const DANMAKU_SCRIPT = `
         '<button class="sync-toggle" title="点击开启视频同步">未同步</button>' +
         '<button class="mini" title="展开弹幕输入">弹幕</button>' +
         '<input class="text" maxlength="80" placeholder="发条弹幕…" />' +
-        '<button class="emoji" title="Emoji">😊</button>' +
+        '<button class="emoji" title="表情">${emojiArt["😊"]}</button>' +
         '<button class="gif" title="GIF 表情包">GIF</button>' +
         '<button class="settings" title="弹幕设置">⚙</button>' +
         '<button class="send">发送</button>' +
@@ -2985,7 +2631,8 @@ const DANMAKU_SCRIPT = `
       item.appendChild(image);
     } else {
       var content = document.createElement('span');
-      content.textContent = message.text || '';
+      if (message.kind === 'emoji' && Object.prototype.hasOwnProperty.call(emojiArt, message.text)) content.innerHTML = emojiArt[message.text];
+      else content.textContent = message.text || '';
       item.appendChild(content);
     }
     var laneHeight = 36;
@@ -3006,9 +2653,10 @@ const DANMAKU_SCRIPT = `
     emojiPanel.style.display = open ? 'none' : 'grid';
     if (open) return;
     emojiPanel.innerHTML = '';
-    ['😊', '😌', '😆', '😣', '🥺', '😂', '🥰', '😍', '😘', '😅', '😴', '🤔', '😭', '😡', '👍', '❤️', '🌙', '🌸', '☀️', '🎉'].forEach(function (emoji) {
+    Object.keys(emojiArt).forEach(function (emoji) {
       var button = document.createElement('button');
-      button.textContent = emoji;
+      button.innerHTML = emojiArt[emoji];
+      button.title = emoji;
       button.onclick = function () {
         emojiPanel.style.display = 'none';
         send({ kind: 'emoji', text: emoji });
@@ -3365,8 +3013,8 @@ function createAnnouncementWindow(): void {
     return;
   }
   announcementWindow = new BrowserWindow({
-    width: 440,
-    height: 340,
+    width: 448,
+    height: 470,
     resizable: false,
     title: "更新公告",
     autoHideMenuBar: true,
@@ -3488,6 +3136,7 @@ ipcMain.handle("tongpin:browserOpenExternal", (_event, url: string) => {
 });
 
 ipcMain.handle("tongpin:browserSetSync", (_event, enabled: boolean) => {
+  lastRoomVideoState = undefined;
   browserSyncEnabled = enabled;
   if (enabled) {
     browserLeaderId = parsedSession?.memberId ?? "";
@@ -3574,7 +3223,11 @@ ipcMain.handle("tongpin:browserSetSettings", (_event, settings: { defaultPage?: 
   if (settings.newTabDefault !== undefined) store.set("browserNewTabDefault", settings.newTabDefault);
   if (settings.resetOnSync !== undefined) store.set("browserResetOnSync", settings.resetOnSync);
   if (settings.syncScope !== undefined) store.set("browserSyncScope", settings.syncScope);
-  if (settings.videoSync !== undefined) store.set("browserVideoSync", settings.videoSync);
+  if (settings.videoSync !== undefined) {
+    store.set("browserVideoSync", settings.videoSync);
+    lastRoomVideoState = undefined;
+    publishVideoRole();
+  }
   return true;
 });
 

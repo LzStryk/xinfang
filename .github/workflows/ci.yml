@@ -73,6 +73,9 @@ jobs:
           npm_config_build_from_source: "true"
         run: pnpm --filter @tongpin/server rebuild better-sqlite3
 
+      - name: Run desktop synchronization tests
+        run: pnpm exec vitest run apps/desktop/src/main
+
       - name: Run server tests
         run: pnpm --filter @tongpin/server test
 

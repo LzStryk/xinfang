@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>更新公告</title>
   <style>
-    :root { --brand: #e0745c; --ink: #4a342f; --muted: #9a8379; --line: #eadfd5; --surface: #f7f3ee; }
+    :root { --brand: #ad5734; --ink: #43372c; --muted: #846c55; --line: #e7dac6; --surface: #faf5eb; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif; color: var(--ink); background: var(--surface); padding: 22px; }
     h2 { font-size: 18px; margin-bottom: 14px; }
@@ -13,15 +13,16 @@
     .actions { margin-top: 20px; display: flex; justify-content: flex-end; }
     button { border: 0; border-radius: 9px; padding: 8px 16px; background: var(--brand); color: #fff; font-size: 13px; cursor: pointer; }
   </style>
+  <link rel="stylesheet" href="./controls.css">
 </head>
 <body>
-  <h2>V1.3.7 更新公告</h2>
+  <h2>V1.4.0 更新公告</h2>
   <ul>
-    <li>重做视频同步：主导人切换使用服务端 epoch，旧主导人的迟到状态自动丢弃</li>
-    <li>反复切换主导人、标签页不再触发暂停/播放来回闪，当前活动标签统一跟随</li>
-    <li>暂停/播放先比较状态再同步，播放进度按误差纠正，不会每秒回跳</li>
-    <li>聊天栏和弹幕共用同一套自定义表情，弹幕可加载全部表情并实时同步导入/删除</li>
+    <li>全新 UI 界面与暖色主题，重做应用图标、主界面和控件样式</li>
+    <li>内置双人网络：点击“双人网络”生成/输入 XF- 邀请码即可组网，不必额外安装 Radmin VPN</li>
+    <li>仍兼容 Radmin VPN、同一局域网和手动填写主机地址</li>
+    <li>继续保留视频同步、共享弹幕、统一表情库、文件传输、心情和托盘等功能</li>
   </ul>
-  <div class="actions"><button onclick="window.tongpin.markAnnouncementSeen(); window.close();">我知道了</button></div>
+  <div class="actions"><button class="announcement-action" onclick="window.tongpin.markAnnouncementSeen(); window.close();">我知道了</button></div>
 </body>
 </html>

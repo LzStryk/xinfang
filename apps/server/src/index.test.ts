@@ -769,3 +769,36 @@ describe("RoomServer", () => {
   });
 
 });
+it("uses the current leader after reconnect and rejects obsolete video epochs", async () => {
+  const server = await createStartedServer();
+  const code = "video-pair";
+  const { host, guest } = await createRoomPair(server, code);
+  const a = await authenticateSocket(server, code, host.token);
+  const first = waitForEvent(a, "browser.leader");
+  a.send(JSON.stringify({ type: "browser.leader", leaderId: host.memberId }));
+  await first;
+  const b = await authenticateSocket(server, code, guest.token);
+  const changed = waitForEvent(b, "browser.leader");
+  a.send(JSON.stringify({ type: "browser.leader", leaderId: guest.memberId }));
+  const { videoEpoch } = await changed;
+  const next = waitForEvent(a, "video.state");
+  const state = { type: "video.state", tabId: "tab", videoSessionId: "video", currentTime: 23,
+    duration: 100, playbackRate: 1, paused: false, sentAt: Date.now() };
+  b.send(JSON.stringify({ ...state, revision: 1, videoEpoch: videoEpoch - 1 }));
+  b.send(JSON.stringify({ ...state, revision: 2, videoEpoch }));
+  expect(await next).toMatchObject({ memberId: guest.memberId, videoEpoch, revision: 2 });
+  a.close();
+  b.close();
+});
+
+it("measures the guest connection and shares the result with the host", async () => {
+  const server = await createStartedServer();
+  const code = "lan-pair";
+  const { host, guest } = await createRoomPair(server, code);
+  const a = await authenticateSocket(server, code, host.token);
+  const measured = waitForEvent(a, "network.latency");
+  const b = await authenticateSocket(server, code, guest.token);
+  expect((await measured).latencyMs).toBeGreaterThan(0);
+  a.close();
+  b.close();
+});

@@ -1,0 +1,157 @@
+.sketch { flex:none; vertical-align:middle; color:#674228; }
+.app-shell .sketch { fill:none; stroke:currentColor; stroke-width:1.65; }
+.app-shell .emote { display:inline-block; position:relative; width:1.5em; height:1.5em; vertical-align:middle; flex:none; line-height:1; }
+.emote svg { width:100%; height:100%; display:block; }
+.emote-code { position:absolute; inset:0; color:transparent; font-size:.8em; }
+.emote > span:last-child { display:block; width:100%; height:100%; pointer-events:none; }
+.emoji-grid .emote { width:32px; height:32px; }
+.app-shell .emoji-picker { border-radius:20px; padding:10px; bottom:calc(100% + 8px); left:0; width:min(324px,calc(100vw - 32px)); max-height:min(300px,65vh); background:var(--key); border-color:var(--rim); box-shadow:0 10px 30px #52340e24,0 3px var(--under); }
+.emoji-grid button { min-width:0; padding:3px 0; }
+.emoji-grid button:hover .emote { transform:scale(1.12) rotate(-6deg); }
+.emoji-picker .emoji-tabs { padding-bottom:8px; gap:7px; }
+.app-shell .mood-picker { background:var(--key); border-radius:18px; border-color:var(--rim); box-shadow:0 6px 20px #45260623; }
+.app-shell .mood-label { color:var(--ink-key); }
+.app-shell .minimal-mood-emoji .emote { width:1em;height:1em; }
+.app-shell .sticker-remove { background:#ae4c30; border-radius:9px; }
+.app-shell .sticker-context-menu { padding:7px; border-radius:15px; background:var(--key); }
+.app-shell .confirm-dialog, .app-shell .network-dialog { background:#fff9ef; border:1px solid #dcb98c; border-radius:23px; box-shadow:0 4px #c99865,0 20px 48px #42200535; }
+.network-dialog header { border-bottom:1px dashed #d5b588; padding-bottom:10px; }
+.network-dialog .lan-info { background:#ffe9c3; color:#684727; }
+.network-dialog .lan-row { padding:2px; }
+.app-shell .topbar { height:50px; min-height:50px; flex-basis:50px; gap:4px; padding:0 14px; }
+.topbar .partner { gap:8px; }
+.topbar .partner strong { max-width:clamp(40px,calc(100vw - 306px),270px); }
+.partner .status { font-size:10px; white-space:nowrap; max-width:88px; overflow:hidden; text-overflow:ellipsis; }
+.partner .avatar { width:34px; height:34px; }
+.app-shell .avatar { border:2px solid var(--key); box-shadow:0 0 0 1px var(--rim),0 2px 0 var(--under); border-radius:38%; }
+.app-shell .toolbar { gap:7px; }
+.app-shell .toolbar .icon-button,.app-shell .minimal-topbar .icon-button { width:27px; height:27px; flex:0 0 27px; padding:0; border-radius:10px; }
+.toolbar .icon-button svg { width:15px; height:15px; }
+.app-shell .toolbar .lan-button { background:#e7edda; border:1px solid #b8ca9f; padding:0 8px; font-size:10px; color:#496342; height:26px; border-radius:14px; gap:4px; box-shadow:0 2px #b8ca9f; }
+.toolbar .lan-button:not(:has(.is-online)) { background:var(--key); box-shadow:0 2px var(--under); color:var(--ink-key); border-color:var(--rim); }
+.toolbar .lan-button i,.toolbar .lan-button b { display:none; }
+.app-shell .welcome { padding:2px 16px 16px; }
+.entry-scene,.room-landscape,.settings-cover {
+  position:relative; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; color:#543418;
+  border-radius:19px; overflow:hidden; background:#ffe0a3 url("./sunset.png") right center/cover no-repeat;
+  box-shadow:inset 0 0 0 1px #8f561935,0 2px 0 #b7814425;
+}
+.entry-scene { aspect-ratio:3.12; padding-left:5%; width:100%; max-height:180px; }
+.entry-scene h1 { margin:0; font-family:"STKaiti","KaiTi",serif; font-size:clamp(21px,6.8vw,32px); letter-spacing:.05em; }
+.entry-scene p { font-size:clamp(9px,2.8vw,13px); margin:7px 0 0; color:#89502e; }
+.app-shell .mode-switch { margin:13px 0; gap:10px; padding:0; background:none; }
+.app-shell .mode-switch button { display:flex; padding:9px; align-items:center; justify-content:center; gap:7px; font-size:13px; }
+.app-shell .mode-switch button.selected { background:#ffdc98; border-color:#c89245; box-shadow:0 3px #b57930,inset 0 1px #fff3c5; }
+.app-shell .welcome .lan-entry { margin:0; padding:8px 13px; border-radius:12px; border:1px dashed #bda877; background:#eff0df; color:#505c3d; box-shadow:none; }
+.lan-entry span { color:#64734a; }
+.welcome .entry-form { gap:12px; margin-top:14px; }
+.welcome .entry-form .form-group { background:transparent; padding:0; border:none; margin:0; }
+.welcome .form-group legend { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+.welcome .entry-form label { margin:0; gap:5px; color:inherit; font-size:12px; font-weight:600; min-width:0; }
+.welcome .entry-form input { min-width:0; border:1px solid var(--rim); border-radius:11px; height:37px; background:var(--paper); box-shadow:inset 0 2px 2px #64400e0d; font-size:13px; font-weight:400; padding:0 10px; }
+.welcome .entry-form input:focus { border-color:var(--action); box-shadow:0 0 0 3px var(--line); }
+.welcome .identity-fields { grid-template-columns:58px 1fr; }
+.identity-fields .avatar-picker { position:relative; }
+.identity-fields .avatar-picker .avatar-preview { width:51px; height:51px; border-radius:50%; }
+.identity-fields .avatar-picker > div:last-child { position:absolute; bottom:-4px; right:-1px; }
+.identity-fields .avatar-picker .secondary-button { height:22px; width:22px; padding:0; display:grid; place-items:center; border:2px solid var(--key); background:var(--action); border-radius:50%; color:white; font-size:13px; box-shadow:0 1px 3px #50340a20; }
+.identity-fields .avatar-picker .secondary-button::before { content:""; position:absolute; bottom:0; right:0; width:56px; height:56px; border-radius:50%; }
+.identity-fields .avatar-picker .text-inline-button { position:absolute; right:32px; bottom:0; z-index:2; font-size:0; color:#853d2b; background:#ffe3cf; width:22px; height:22px; padding:0; border-radius:50%; text-decoration:none; }
+.identity-fields .avatar-picker .text-inline-button::after { content:"×"; font-size:14px; }
+.welcome .entry-form .room-fields,.welcome .entry-form .host-fields { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.welcome .entry-form .host-fields { grid-template-columns:minmax(0,1fr) 85px; }
+.welcome .entry-form .host-fields label { display:grid; grid-template-columns:1fr; }
+.welcome .host-fields label:only-of-type { grid-column:1/-1; display:flex; flex-direction:row; align-items:center; justify-content:space-between; white-space:nowrap; }
+.welcome .host-fields label:only-of-type input { width:100px; text-align:center; height:31px; }
+.welcome .primary-button { display:flex; justify-content:center; align-items:center; gap:12px; margin:1px 0 5px; }
+.welcome .primary-button .sketch,.send-button .sketch,.minimal-send-button .sketch { color:inherit; }
+.room-landscape { flex:none; height:clamp(76px,17vh,130px); margin:2px 13px 0; padding-left:15px; background-size:100% auto; background-position:50% 41%; }
+.room-landscape .cover-toggle { border:0; display:flex; gap:5px; align-items:center; max-width:42%; color:inherit; background:transparent; padding:3px 0; font-size:16px; }
+.cover-toggle strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cover-toggle svg { flex:none; }
+.their-mood { display:flex; align-items:center; gap:5px; font-size:11px; margin-top:5px; }
+.their-mood .emote { width:25px; height:25px; }
+.room-landscape.folded { height:28px; background:var(--paper); color:inherit; box-shadow:none; flex-direction:row; align-items:center; justify-content:space-between; padding:0 12px; }
+.folded .cover-toggle { font-size:12px; }
+.folded .cover-toggle svg { transform:rotate(180deg); }
+.folded .their-mood { margin:0; }
+.room-tools { flex:none; margin:10px 13px 6px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; position:relative; }
+.room-tools > button { display:flex; align-items:center; justify-content:center; gap:6px; height:37px; font-size:12px; padding:0; white-space:nowrap; }
+.app-shell .room-tools > button:nth-child(1) { background:#ffe5d2; border-color:#e6b59a; box-shadow:0 2px #d79b79; color:#783824; }
+.app-shell .room-tools > button:nth-child(2) { background:#ffefc7; border-color:#e8cc8e; box-shadow:0 2px #d0af65; color:#714921; }
+.app-shell .room-tools > button:nth-child(3) { background:#e6edd8; border-color:#b9c9a2; box-shadow:0 2px #9cb084; color:#465f37; }
+.room-tools .emote { width:24px; height:24px; }
+.room-tools .mood-picker { top:43px; right:0; left:auto; flex-direction:row; width:100%; justify-content:space-around; padding:6px 3px; z-index:6; }
+.room-tools .mood-picker button { flex-direction:column; gap:1px; flex:1; min-width:0; padding:5px 1px; }
+.messages { padding:6px 15px 10px; }
+.messages .message-row { margin:12px 0; gap:10px; align-items:flex-start; }
+.messages .message-bubble { display:flex; flex-wrap:wrap; gap:4px 9px; padding:9px 12px; align-items:flex-end; border:1px solid var(--rim); border-radius:5px 17px 17px; box-shadow:0 2px 0 #b4783226; }
+.messages .message-row.own .message-bubble { border-radius:17px 5px 17px 17px; background:color-mix(in srgb,var(--bubble-self) 80%,#ffbc57); }
+.message-bubble p { min-width:0; }
+.messages .message-bubble small { font-size:10px; margin:0 0 1px auto; }
+.messages .message-bubble.emote-only .emote { width:48px; height:48px; }
+.empty-chat .sketch { width:42px; height:42px; }
+.app-shell .composer { border:1px solid var(--rim); margin:0 13px 13px; border-radius:19px; gap:6px; padding:8px 9px 11px; box-shadow:0 3px var(--under); }
+.app-shell .composer:focus-within { border-color:var(--accent); }
+.app-shell .composer textarea { min-height:36px; height:38px; padding:6px; }
+.composer .composer-tools,.composer .composer-actions { gap:7px; }
+.composer .composer-icon-button { width:32px; height:32px; flex-basis:32px; border-radius:11px; padding:0; }
+.composer .composer-icon-button .sketch { width:21px; height:21px; }
+.composer .send-button { height:33px; min-height:0; border-radius:12px; padding:0 14px; gap:6px; }
+.composer .send-button .sketch { display:block; width:17px; height:17px; }
+.composer .send-button:disabled { background:#d59970; border-color:#bd7f56; opacity:.78; filter:none; box-shadow:0 2px #aa6844; }
+.app-shell.settings-root { grid-template-columns:clamp(104px,30vw,142px) minmax(0,1fr); }
+.settings-nav { padding:13px 8px; gap:7px; overflow-y:auto; background:#a97a2410; }
+.settings-logo { display:flex; align-items:center; font-size:17px; gap:7px; font-weight:bold; margin:3px 0 15px 5px; }
+.settings-logo .brand-mark { width:30px; height:30px; }
+.settings-root .settings-nav button { display:flex; align-items:center; gap:7px; padding:9px 6px; font-size:12px; white-space:nowrap; }
+.settings-root .settings-nav .sketch { width:19px; height:19px; }
+.settings-root .settings-content { padding:12px; }
+.settings-cover { height:88px; padding:13px; margin-bottom:15px; background-position:78% 50%; }
+.settings-cover strong { font-size:16px; max-width:45%; overflow:hidden; text-overflow:ellipsis; }
+.settings-cover small { font-size:11px; margin-bottom:5px; }
+.setting-group .entry-form { font-size:12px; gap:5px; }
+.settings-root .setting-group { border:1px solid var(--line); padding:12px; border-radius:18px; }
+.setting-group .danger-button { margin-top:16px; }
+.setting-group .theme-grid { gap:10px; }
+@media(max-width:365px) {
+ .app-shell .topbar { padding:0 8px; }
+ .app-shell .toolbar { gap:4px; }
+ .toolbar .lan-button { font-size:0!important; width:28px; padding:5px!important; }
+ .toolbar .lan-button svg { flex:none; }
+ .room-tools { gap:5px; margin-inline:7px; }
+ .room-tools > button { gap:3px; font-size:10px; }
+ .room-tools > button .sketch,.room-tools > button .emote { width:18px; height:18px; }
+ .app-shell .welcome { padding-inline:11px; }
+ .app-shell .mode-switch button { font-size:12px; padding:7px; gap:5px; }
+ .entry-scene p { font-size:9px; }
+ .composer .send-button { padding:0 8px; }
+ .composer .composer-actions,.composer .composer-tools { gap:4px; }
+ .app-shell .composer { margin-inline:7px; }
+ .settings-logo { font-size:14px; }
+}
+@media(max-height:480px) {
+ .room-landscape { height:38px; background-size:auto 145%; background-position:right 39%; }
+ .room-landscape:not(.folded) .their-mood { display:none; }
+ .app-shell .composer textarea { max-height:55px; }
+ .messages .message-row { margin:7px 0; }
+ .room-tools { margin-top:6px; }
+}
+.composer-tools button .emote { width:24px; height:24px; }
+.app-shell .toolbar .lan-button { white-space:nowrap; }
+.app-shell .room-tools > button:not(:disabled):active { box-shadow: inset 0 2px 4px #49280730; }
+.app-shell .room-tools > button[aria-expanded=true] { border-color:#788e5e; background:#d4e7bc; }
+.app-shell .mode-switch button[aria-pressed=false] { background:var(--key); color:var(--ink-key); box-shadow:0 2px var(--under); }
+.app-shell .mode-switch button[aria-pressed=true] { background:#ffd891; color:#553313; border-color:#c48b39; }
+.app-shell .minimal-mood-card .mood-picker { width:95%; display:flex; flex-direction:row; justify-content:center; }
+.minimal-mood-card .mood-picker button { flex-direction:column; min-width:0; padding:6px; }
+.app-shell.dark .sketch { color:#c8874d; }
+.app-shell.dark .entry-form input { color:#f5eeeb; }
+.app-shell .sticker-context-menu button { color:var(--ink-key); }
+.app-shell .sticker-context-menu button:hover { color:#653719; }
+@media (max-height:440px) {
+  .app-shell .emoji-picker { max-height:calc(100vh - 148px); }
+  .app-shell .composer:not(.folded) { gap:1px; padding-top:2px; }
+  .app-shell .composer textarea { height:33px; min-height:33px; }
+  .room-tools > button { height:32px; }
+}

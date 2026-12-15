@@ -1,7 +1,7 @@
 {
   "name": "xinfang",
   "type": "module",
-  "version": "1.3.7",
+  "version": "1.4.0",
   "private": true,
   "author": "LzStryk",
   "description": "心房 - 面向异地情侣的局域网桌面通讯应用",

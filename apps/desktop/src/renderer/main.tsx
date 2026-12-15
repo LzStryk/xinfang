@@ -1,7 +1,13 @@
+import { Sketch } from "./sketch";
+import { Emote, MessageText } from "./emote";
+import { expressions } from "../expressions";
+import { NetworkButton } from "./network";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import pokeSoundUrl from "../../assets/poke.wav";
 import "./style.css";
+import "./controls.css";
+import "./cottage.css";
 
 type Session = { roomCode: string; nickname: string; isHost: boolean; memberId?: string };
 type Mood = "happy" | "calm" | "excited" | "annoyed" | "sad";
@@ -61,13 +67,14 @@ const MOODS: Record<Mood, MoodInfo> = {
 };
 const MOOD_KEYS = Object.keys(MOODS) as Mood[];
 const THEMES = [
-  ["雾蓝", "#7894ae", "#edf3f8", "#dce9f3"],
+  ["燕麦米", "#ad5734", "#faf5eb", "#f5dfc1"],
   ["樱粉", "#bf8296", "#fbf0f3", "#f5dce4"],
   ["云白", "#7b8794", "#f5f6f7", "#e8edf1"],
   ["曜黑", "#a18bd0", "#24232b", "#393641"],
   ["薄荷绿", "#65a391", "#edf7f2", "#d5eee5"],
   ["暮光紫", "#927cb7", "#f3eff9", "#e6dcf3"],
   ["蜜桃橙", "#c98d68", "#fff4eb", "#f9e1cf"],
+  ["雾蓝", "#7894ae", "#edf3f8", "#dce9f3"],
 ];
 
 function initials(name: string): string {
@@ -94,7 +101,7 @@ function MoodPicker({ value, onChange, onClose }: { value: Mood; onChange: (mood
     {MOOD_KEYS.map((mood) => (
       <button key={mood} role="option" aria-selected={mood === value} title={MOODS[mood].label}
         className={mood === value ? "active" : ""} onClick={() => onChange(mood)}>
-        <span className="mood-emoji">{MOODS[mood].emoji}</span>
+        <span className="mood-emoji"><Emote value={MOODS[mood].emoji}/></span>
         <span className="mood-label">{MOODS[mood].label}</span>
       </button>
     ))}
@@ -239,7 +246,7 @@ function AvatarPicker({ name, avatar, onChange }: {
     <div className="avatar-picker">
       <Avatar src={avatar || undefined} name={name} className="avatar-preview" />
       <div>
-        <button type="button" className="secondary-button" onClick={() => inputRef.current?.click()} aria-label="上传头像">上传头像</button>
+        <button type="button" className="secondary-button" onClick={() => inputRef.current?.click()} aria-label="上传头像" title="上传头像">＋</button>
         {avatar && <button type="button" className="text-inline-button" onClick={() => onChange("")}>移除</button>}
         <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden
           onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) setPendingFile(file); }} />
@@ -378,6 +385,7 @@ function App(): React.JSX.Element {
   const [partnerMoodUpdatedAt, setPartnerMoodUpdatedAt] = useState("");
   const [partnerMoodRevision, setPartnerMoodRevision] = useState(0);
   const [partnerNickname, setPartnerNickname] = useState("对方");
+  const [latency, setLatency] = useState<number>();
   const [partnerOnline, setPartnerOnline] = useState(false);
   const [hiddenUnlocked, setHiddenUnlocked] = useState(false);
   const [accessDialog, setAccessDialog] = useState(false);
@@ -405,9 +413,10 @@ function App(): React.JSX.Element {
   const [leaveRoomError, setLeaveRoomError] = useState("");
   const [isReconnecting, setIsReconnecting] = useState(false);
   const partnerMemberId = useRef("");
+  const [coverOpen, setCoverOpen] = useState(true);
   const [moodPicker, setMoodPicker] = useState(false);
   const [pokeCooldown, setPokeCooldown] = useState(0);
-  const [about, setAbout] = useState({ version: "1.3.7", author: "LzStryk" });
+  const [about, setAbout] = useState({ version: "1.4.0", author: "LzStryk" });
   const [fontSize, setFontSize] = useState(15);
   const [fontColor, setFontColor] = useState("");
   const [fontColorDraft, setFontColorDraft] = useState("");
@@ -506,6 +515,8 @@ function App(): React.JSX.Element {
       if (event.type === "window.pinned") setPinned(event.pinned === true);
       if (event.type === "minimalMode.changed") setMinimalMode(event.minimalMode === true);
       if (event.type === "invite.updated") setInvite(event.invite);
+      if (event.type === "network.latency" && Number.isFinite(event.latencyMs)) setLatency(event.latencyMs);
+      if (event.type === "connection.state" || (event.type === "presence.update" && !event.online)) setLatency(undefined);
       if (event.type === "connection.state") {
         setConnection(event.state);
         if (event.state === "online") pullMood();
@@ -681,7 +692,7 @@ function App(): React.JSX.Element {
     void saveSetting("composerCollapsed", next);
   }
 
-  const EMOJIS = ["😊", "😌", "😆", "😣", "🥺", "😂", "🥰", "😍", "😘", "😅", "😴", "🤔", "😭", "😡", "👍", "❤️", "🌙", "🌸", "☀️", "🎉"];
+  const EMOJIS = Object.keys(expressions);
   function insertEmoji(emoji: string): void {
     setDraft((current) => current + emoji);
     setEmojiPickerOpen(false);
@@ -1368,25 +1379,20 @@ function App(): React.JSX.Element {
           <div className="partner">
             {session
               ? <Avatar src={partnerAvatar} name={partnerNickname} />
-              : <div className="brand-mark title-mark">心</div>}
+              : <div className="brand-mark title-mark" aria-hidden="true" />}
             <div><strong>{session ? partnerNickname : "心房"}</strong>
               {session && <span className={`status ${partnerOnline ? "online" : connection}`}>{partnerOnline ? "在线" : partnerLastSeenAt ? `最后在线 ${new Date(partnerLastSeenAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}` : connection === "reconnecting" ? "正在重连" : connection === "online" ? "离线" : "等待主机上线"}</span>}
             </div>
           </div>
           <div className="toolbar">
-            {session && <button className="toolbar-button poke-button" onClick={() => void poke()} disabled={connection !== "online" || !partnerOnline || pokeCooldown > 0} title={!partnerOnline ? "对方离线" : "戳一戳"} aria-label="戳一戳">
-              <span>↯</span>{pokeCooldown ? ` ${pokeCooldown}s` : "戳一戳"}
-            </button>}
-            {session && <button className="icon-button" title="浏览器" aria-label="浏览器" onClick={() => void window.tongpin.openBrowser()}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14 0 18M12 3c-3 3.5-3 14 0 18"/></svg>
-            </button>}
+            {session && <NetworkButton host={session.isHost} online={connection === "online"} partner={partnerOnline} latency={latency} address={hostAddress} />}
             <button className={`icon-button pin-button ${pinned ? "active" : ""}`} title={pinned ? "已固定位置，点击解除" : "固定窗口位置"} aria-label={pinned ? "解除固定窗口位置" : "固定窗口位置"} aria-pressed={pinned}
               onClick={() => void saveSetting("pinned", !pinned)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 9V4h2c.55 0 1-.45 1-1s-.45-1-1-1H6c-.55 0-1 .45-1 1s.45 1 1 1h2v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H18v-2c-1.66 0-3-1.34-3-3z"/></svg>
             </button>
-            <button className="icon-button" title="设置" aria-label="设置" onClick={() => void window.tongpin.openSettings()}
+            <button className="icon-button settings-gear" title="设置" aria-label="设置" onClick={() => void window.tongpin.openSettings()}
               onContextMenu={(event) => { event.preventDefault(); setAccessDialog(true); setAccessError(""); setAccessCode(""); }}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.22-.07.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.03-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+              <Sketch name="tune"/>
             </button>
             <button className="icon-button window-control" title="最小化到任务栏" aria-label="最小化到任务栏" onClick={() => void window.tongpin.minimize()}>－</button>
             <button className="icon-button window-control close-control" title="关闭心房" aria-label="关闭心房" onClick={() => void window.tongpin.requestClose()}>×</button>
@@ -1395,41 +1401,41 @@ function App(): React.JSX.Element {
       )}
       {!session ? (
         <section className="welcome">
-          <div className="brand-hero">
-            <div className="brand-mark">心</div>
-            <h1>给彼此一个心房</h1>
-            <p className="welcome-copy">温暖、安静、只属于两个人的空间。</p>
+          <div className="entry-scene">
+            <h1>欢迎回家</h1>
+            <p>一起看日落，也看电影。</p>
           </div>
           <div className="mode-switch">
-            <button className={mode === "create" ? "selected" : ""} onClick={() => setMode("create")}>创建房间</button>
-            <button className={mode === "join" ? "selected" : ""} onClick={() => setMode("join")}>加入房间</button>
+            <button aria-pressed={mode === "create"} className={mode === "create" ? "selected" : ""} onClick={() => setMode("create")}><Sketch name="home"/>创建房间</button>
+            <button aria-pressed={mode === "join"} className={mode === "join" ? "selected" : ""} onClick={() => setMode("join")}><Sketch name="key"/>加入房间</button>
           </div>
+          <NetworkButton host={mode === "create"} setAddress={setHostAddress} />
           <form onSubmit={mode === "create" ? createRoom : joinRoom} className="entry-form">
-            <fieldset className="form-group">
+            <fieldset className="form-group identity-fields">
               <legend>我的资料</legend>
               <AvatarPicker name={nickname} avatar={avatar} onChange={setAvatar} />
               <label>你的昵称<input required maxLength={12} value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="怎么称呼你？" /></label>
             </fieldset>
-            <fieldset className="form-group">
+            <fieldset className="form-group room-fields">
               <legend>房间信息</legend>
-              <label>房间号<input required minLength={3} maxLength={16} value={roomCode} onChange={(event) => setRoomCode(event.target.value)} placeholder="3–16 位字母、数字或符号" /></label>
+              <label>房间号<input required minLength={3} maxLength={16} value={roomCode} onChange={(event) => setRoomCode(event.target.value)} placeholder="3–16 位字符" /></label>
               <label>房间密码<input required type="password" minLength={4} maxLength={32} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="至少 4 位" /></label>
             </fieldset>
             {mode === "join" && (
-              <fieldset className="form-group">
+              <fieldset className="form-group host-fields">
                 <legend>主机信息</legend>
-                <label>主机地址<input required value={hostAddress} onChange={(event) => setHostAddress(event.target.value)} placeholder="Radmin 虚拟 IP" /></label>
+                <label>主机地址<input required value={hostAddress} onChange={(event) => setHostAddress(event.target.value)} placeholder="主机 IP 地址" /></label>
                 <label>端口<input type="number" min="1" max="65535" value={port} onChange={(event) => setPort(Number(event.target.value))} /></label>
               </fieldset>
             )}
             {mode === "create" && (
-              <fieldset className="form-group">
+              <fieldset className="form-group host-fields">
                 <legend>主机信息</legend>
                 <label>服务端口<input type="number" min="1" max="65535" value={port} onChange={(event) => setPort(Number(event.target.value))} /></label>
               </fieldset>
             )}
             {error && <p className="error-message">{error}</p>}
-            <button className="primary-button" type="submit">{mode === "create" ? "创建并开始" : "加入房间"}</button>
+            <button className="primary-button" type="submit">{mode === "create" ? "创建并进入" : "进入房间"}<Sketch name="arrow"/></button>
           </form>
           {invite && (
             <div className="invite-card">
@@ -1443,13 +1449,13 @@ function App(): React.JSX.Element {
         <>
           <section className="minimal-mood-card">
             <div className="minimal-partner-mood">
-              <span className="minimal-mood-emoji">{MOODS[partnerMood].emoji}</span>
+              <span className="minimal-mood-emoji"><Emote value={MOODS[partnerMood].emoji}/></span>
               <span className="minimal-mood-text">{MOODS[partnerMood].label}</span>
               {!partnerOnline && <span className="minimal-offline">离线</span>}
               <span className="minimal-mood-time">{partnerMoodUpdatedAt ? `更新于 ${new Date(partnerMoodUpdatedAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}` : "还没有心情"}</span>
             </div>
             <button className="minimal-mood-button" onClick={() => setMoodPicker((open) => !open)} title="切换我的心情" aria-label="切换我的心情">
-              <span>{MOODS[ownMood].emoji}</span> 我的心情
+              <Emote value={MOODS[ownMood].emoji}/> 我的心情
             </button>
             {moodPicker && <MoodPicker value={ownMood} onChange={(mood) => void chooseMood(mood)} onClose={() => setMoodPicker(false)} />}
           </section>
@@ -1459,11 +1465,11 @@ function App(): React.JSX.Element {
                 ? <div className="minimal-latest-file">📄 {latestMessage.fileName} · {formatBytes(latestMessage.size ?? 0)}</div>
                 : latestMessage.kind === "sticker"
                   ? <div className="minimal-latest-file">🖼️ 表情 · {latestMessage.fileName}</div>
-                  : <p>{latestMessage.content}</p>
+                  : <p><MessageText text={latestMessage.content}/></p>
             ) : <p className="minimal-empty">还没有消息</p>}
           </section>
           <footer className="minimal-composer">
-            <button className="minimal-poke-button" onClick={() => void poke()} disabled={connection !== "online" || !partnerOnline || pokeCooldown > 0} title={!partnerOnline ? "对方离线" : pokeCooldown > 0 ? `戳一戳（${pokeCooldown}s）` : "戳一戳"} aria-label="戳一戳">↯</button>
+            <button className="minimal-poke-button" onClick={() => void poke()} disabled={connection !== "online" || !partnerOnline || pokeCooldown > 0} title={!partnerOnline ? "对方离线" : pokeCooldown > 0 ? `戳一戳（${pokeCooldown}s）` : "戳一戳"} aria-label="戳一戳"><Sketch name="poke"/></button>
             <textarea ref={inputRef} value={draft} maxLength={2000} placeholder="说点什么…" onChange={(event) => {
               setDraft(event.target.value);
               event.target.style.height = "38px";
@@ -1475,19 +1481,25 @@ function App(): React.JSX.Element {
                   void sendMessage();
                 }
               }} />
-            <button className="minimal-send-button" onClick={() => void sendMessage()} disabled={!draft.trim()}>发送</button>
+            <button className="minimal-send-button" onClick={() => void sendMessage()} disabled={!draft.trim()}><Sketch name="plane"/>发送</button>
           </footer>
         </>
       ) : (
         <>
-          <div className="room-strip"><span>房间 {session.roomCode}</span><span className="connection-dot" />{connection === "online" ? "已连接" : "等待主机上线"}</div>
-          <div className="mood-bar">
-            <button className="mood-display" onClick={() => setMoodPicker((open) => !open)} title="更新我的心情">{MOODS[ownMood].emoji}<span>我的心情 · {MOODS[ownMood].label}</span></button>
-            <span className="partner-mood">对方 {MOODS[partnerMood].emoji} {MOODS[partnerMood].label}{partnerOnline ? "" : " · 离线"}</span>
+          <section className={coverOpen ? "room-landscape" : "room-landscape folded"}>
+            <button className="cover-toggle" onClick={() => setCoverOpen(v => !v)} aria-expanded={coverOpen} title={coverOpen ? "收起封面" : "展开封面"}>
+              <strong>{session.roomCode}</strong><svg width="14" height="14" viewBox="0 0 16 16"><path d="M4 10 8 6l4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+            </button>
+            <span className="their-mood"><Emote value={MOODS[partnerMood].emoji}/>对方{partnerOnline ? " · " + MOODS[partnerMood].label : "离线"}</span>
+          </section>
+          <div className="room-tools">
+            <button onClick={() => void window.tongpin.openBrowser()} title="打开一起看浏览器"><Sketch name="film"/>一起看</button>
+            <button onClick={() => void poke()} disabled={connection !== "online" || !partnerOnline || pokeCooldown > 0} title={partnerOnline ? "戳一戳" : "对方离线"}><Sketch name="poke"/>{pokeCooldown ? pokeCooldown + "s" : "戳一戳"}</button>
+            <button onClick={() => setMoodPicker(open => !open)} aria-expanded={moodPicker} title="更新我的心情"><Emote value={MOODS[ownMood].emoji}/>我的心情</button>
             {moodPicker && <MoodPicker value={ownMood} onChange={(mood) => void chooseMood(mood)} onClose={() => setMoodPicker(false)} />}
           </div>
           <section className="messages" ref={listRef}>
-            {messages.length === 0 && <div className="empty-chat"><span>🌙</span><p>你们的故事，从第一句话开始</p></div>}
+            {messages.length === 0 && <div className="empty-chat"><Sketch name="chat"/><p>你们的故事，从第一句话开始</p></div>}
             {messages.map((message) => {
               const own = message.senderId === session.memberId;
               return <article className={`message-row ${own ? "own" : "other"}`} key={message.clientMsgId || message.id}>
@@ -1497,15 +1509,15 @@ function App(): React.JSX.Element {
                 ) : message.kind === "file" ? (
                   <FileCard message={message} own={own} onDownload={(m) => void downloadFile(m)} onRetry={(m) => void retryFile(m)} onCancel={(m) => void cancelFile(m)} onPreview={(m) => void previewMedia(m)} onExtract={(m) => void extractArchiveMessage(m)} onImageContextMenu={openStickerMenu} />
                 ) : (
-                  <div className="message-bubble">
-                    <p>{message.content}</p>
+                  <div className={Object.hasOwn(expressions, message.content ?? "") ? "message-bubble emote-only" : "message-bubble"}>
+                    <p><MessageText text={message.content}/></p>
                     <small>{new Date(message.createdAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}　{message.status === "sending" ? "发送中" : message.status === "failed" ? <button className="retry-button" onClick={() => void retryMessage(message)}>失败 · 重试</button> : ""}</small>
                   </div>
                 )}
               </article>;
             })}
           </section>
-          <footer className="composer">
+          <footer className={composerCollapsed ? "composer folded" : "composer"}>
             {!composerCollapsed && <textarea ref={inputRef} value={draft} maxLength={2000} placeholder="写下想说的话…" onChange={(event) => {
               setDraft(event.target.value);
               event.target.style.height = "42px";
@@ -1520,19 +1532,19 @@ function App(): React.JSX.Element {
             <div className="composer-toolbar">
               <div className="composer-tools">
                 <button className="composer-icon-button" title="表情" aria-label="表情" onClick={() => setEmojiPickerOpen((open) => !open)}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M9 15c.7.8 1.7 1.2 3 1.2s2.3-.4 3-1.2"/></svg>
+                  <Emote value="😊"/>
                 </button>
                 <button className="composer-icon-button" title="发送文件" aria-label="发送文件" onClick={() => fileInputRef.current?.click()}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
+                  <Sketch name="paper"/>
                 </button>
                 <button className="composer-icon-button" title="发送文件夹" aria-label="发送文件夹" onClick={() => void sendFolder()}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                  <Sketch name="folder"/>
                 </button>
                 <input ref={fileInputRef} type="file" multiple hidden onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ""; if (files.length) void sendFiles(files); }} />
               </div>
               <div className="composer-actions">
                 {!composerCollapsed && <span className="composer-hint">{error || "Enter 发送 · Shift+Enter 换行"}</span>}
-                <button className="send-button" title="发送" aria-label="发送" onClick={() => void sendMessage()} disabled={!draft.trim()}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg><span className="send-text">发送</span></button>
+                <button className="send-button" title="发送" aria-label="发送" onClick={() => void sendMessage()} disabled={!draft.trim()}><Sketch name="plane"/><span className="send-text">发送</span></button>
                 <button className="composer-icon-button" title={composerCollapsed ? "展开输入区" : "收起输入区"} aria-label={composerCollapsed ? "展开输入区" : "收起输入区"} onClick={toggleComposerCollapsed}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d={composerCollapsed ? "M6 9l6 6 6-6" : "M6 15l6-6 6 6"}/></svg>
                 </button>
@@ -1548,7 +1560,7 @@ function App(): React.JSX.Element {
                 <button className={emojiTab === "sticker" ? "active" : ""} onClick={() => setEmojiTab("sticker")}>自定义表情</button>
               </div>
               {emojiTab === "emoji" ? (
-                <div className="emoji-grid">{EMOJIS.map((emoji) => <button key={emoji} onClick={() => insertEmoji(emoji)}>{emoji}</button>)}</div>
+                <div className="emoji-grid">{EMOJIS.map((emoji) => <button key={emoji} onClick={() => insertEmoji(emoji)} aria-label={expressions[emoji]![0]}><Emote value={emoji}/></button>)}</div>
               ) : (
                 <>
                   <div className="sticker-grid">

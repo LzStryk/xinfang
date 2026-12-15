@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 
 contextBridge.exposeInMainWorld("tongpin", {
+  lan: (action: string, code?: string) => ipcRenderer.invoke("tongpin:lan", action, code),
   getState: () => ipcRenderer.invoke("tongpin:getState"),
   createRoom: (input: unknown) => ipcRenderer.invoke("tongpin:createRoom", input),
   joinRoom: (input: unknown) => ipcRenderer.invoke("tongpin:joinRoom", input),
