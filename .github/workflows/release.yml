@@ -70,7 +70,7 @@ jobs:
           $lines | Set-Content "apps/desktop/release/SHA256SUMS.txt" -Encoding ascii
 
       - name: Upload workflow artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: xinfang-windows-x64
           path: |
